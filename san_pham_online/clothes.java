@@ -14,12 +14,22 @@ public class clothes {
                 new String[] { "Ma SP", "Ten SP", "Gia" }, 0);
 
         JTable table = new JTable(model);
-
-        model.addRow(new Object[] { "SP01", "Ao thun", 150000 });
-        model.addRow(new Object[] { "SP02", "Quan jean", 300000 });
-        model.addRow(new Object[] { "SP03", "Ao khoac", 450000 });
-
+        for (int i = 0; i < 10; i++) {
+            model.addRow(new Object[] { "SP01", "Ao thun", 150000 });
+            model.addRow(new Object[] { "SP02", "Quan jean", 300000 });
+            model.addRow(new Object[] { "SP03", "Ao khoac", 450000 });
+        }
         frame.add(new JScrollPane(table));
+
+        table.getSelectionModel().addListSelectionListener(e -> {
+            int row = table.getSelectedRow();
+
+            if (row != -1) {
+                System.out.println("Ma SP: " + model.getValueAt(row, 0));
+                System.out.println("Ten SP: " + model.getValueAt(row, 1));
+                System.out.println("Gia: " + model.getValueAt(row, 2));
+            }
+        });
 
         frame.setVisible(true);
     }
