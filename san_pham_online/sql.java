@@ -4,30 +4,23 @@ import java.sql.*;
 
 public class sql {
     public static void main(String[] args) {
-        String url = "jdbc:mysql://localhost:3306/quanly";
-        String user = "javauser";
-        String password = "123456";
+        // String user = "avnadmin";
+        // String password = "AVNS_148nFVTnoIkgrVL0xFF";
 
-        String insertSql = "INSERT INTO students (name, age, email) VALUES (?, ?, ?)";
-        String selectSql = "SELECT * FROM students";
+        String url = "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
+        String user2 = "user";
+        String password2 = "AVNS_4Lolxn3-KyyNMzfeotp";
 
-        try (Connection conn = DriverManager.getConnection(url, user, password)) {
+        String selectSql = "SELECT * FROM sinh_vien";
 
-            // 1. INSERT
-            try (PreparedStatement ps = conn.prepareStatement(insertSql)) {
-                ps.setString(1, "Pham Van D");
-                ps.setInt(2, 22);
-                ps.setString(3, "d@gmail.com");
-                int rows = ps.executeUpdate();
-                System.out.println("Da them " + rows + " dong");
-            }
-
-            // 2. SELECT sau khi insert
+        try (Connection conn = DriverManager.getConnection(url, user2, password2)) {
             try (Statement stmt = conn.createStatement();
                     ResultSet rs = stmt.executeQuery(selectSql)) {
                 while (rs.next()) {
-                    System.out.println(rs.getInt("id") + " | " + rs.getString("name")
-                            + " | " + rs.getInt("age") + " | " + rs.getString("email"));
+                    System.out.println(rs.getInt("ma_sv") + " | " + rs.getString("ho_ten")
+                            + " | " + rs.getString("gioi_tinh") + " | " + rs.getDate("ngay_sinh")
+                            + " | " + rs.getString("khoa") + " | " + rs.getString("que_quan")
+                            + " | " + rs.getBigDecimal("diem_tb"));
                 }
             }
 
