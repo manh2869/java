@@ -1,26 +1,26 @@
 package san_pham_online;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 public class clothes {
     public static void main(String[] args) {
         JFrame frame = new JFrame("nothing");
-        frame.setSize(800, 800);
+        frame.setSize(500, 500);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLocationRelativeTo(null);
 
-        JPanel panel = new JPanel();
-        JLabel label = new JLabel("nothing on me");
-        JTextField text = new JTextField(15);
-        JButton button = new JButton("add");
+        DefaultTableModel model = new DefaultTableModel(
+                new String[] { "Ma SP", "Ten SP", "Gia" }, 0);
 
-        panel.add(button);
-        panel.add(text);
-        panel.add(label);
-        frame.add(panel);
+        JTable table = new JTable(model);
 
-        String value = text.getText();
-        System.out.println(value);
+        model.addRow(new Object[] { "SP01", "Ao thun", 150000 });
+        model.addRow(new Object[] { "SP02", "Quan jean", 300000 });
+        model.addRow(new Object[] { "SP03", "Ao khoac", 450000 });
+
+        frame.add(new JScrollPane(table));
+
         frame.setVisible(true);
     }
 }
