@@ -767,6 +767,12 @@ public class Fornt extends JFrame {
 
     public static void main(String[] args) {
         UITheme.applyLookAndFeel();
-        SwingUtilities.invokeLater(() -> new Fornt().setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            Login loginDialog = new Login(null);
+            loginDialog.setVisible(true);
+            if (loginDialog.isAuthenticated()) {
+                new Fornt().setVisible(true);
+            }
+        });
     }
 }
