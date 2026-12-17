@@ -18,7 +18,7 @@ public class fornt extends JFrame {
             "Váy", "Đầm", "Chân váy"
     };
 
-    private final SanPhamDAO sanPhamDAO = new SanPhamDAO();
+    private final query_sql sanPhamDAO = new query_sql();
     private final DecimalFormat df = new DecimalFormat("#,###");
 
     private JTextField txtMaSP, txtTenSP, txtGia, txtChatLieu, txtMauSac, txtSize, txtXuatXu, txtThuongHieu,
@@ -52,7 +52,7 @@ public class fornt extends JFrame {
 
         // Khởi tạo bảng và tải dữ liệu từ MySQL
         try {
-            sql.ensureSchema();
+            connect_sql.ensureSchema();
             loadDataToTable("", "Tất cả");
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this,
@@ -284,7 +284,7 @@ public class fornt extends JFrame {
         txtMoTa.setText(getVal(row, 10));
     }
 
-    private SanPham buildSanPhamFromForm(boolean includeId) {
+    private clothes buildSanPhamFromForm(boolean includeId) {
         if (txtTenSP.getText().trim().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập Tên sản phẩm!");
             return null;
@@ -293,7 +293,7 @@ public class fornt extends JFrame {
         String loai = selectedLoai == null ? "" : selectedLoai.toString().trim();
         int maSp = includeId ? Integer.parseInt(txtMaSP.getText().trim()) : 0;
 
-        return new SanPham(
+        return new clothes(
                 maSp,
                 txtTenSP.getText().trim(),
                 loai,
@@ -332,8 +332,8 @@ public class fornt extends JFrame {
     private void loadDataToTable(String keyword, String loaiFilter) {
         tableModel.setRowCount(0);
         try {
-            List<SanPham> danhSach = sanPhamDAO.findAll(keyword, loaiFilter);
-            for (SanPham sp : danhSach) {
+            List<clothes> danhSach = sanPhamDAO.findAll(keyword, loaiFilter);
+            for (clothes sp : danhSach) {
                 tableModel.addRow(new Object[] {
                         sp.getMaSp(),
                         sp.getTenSp(),
@@ -356,7 +356,7 @@ public class fornt extends JFrame {
 
     private void themSanPham() {
         try {
-            SanPham sp = buildSanPhamFromForm(false);
+            clothes sp = buildSanPhamFromForm(false);
             if (sp == null) {
                 return;
             }
@@ -377,7 +377,7 @@ public class fornt extends JFrame {
             return;
         }
         try {
-            SanPham sp = buildSanPhamFromForm(true);
+            clothes sp = buildSanPhamFromForm(true);
             if (sp == null) {
                 return;
             }

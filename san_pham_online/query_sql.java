@@ -4,10 +4,10 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SanPhamDAO {
+public class query_sql {
 
-    public List<SanPham> findAll(String keyword, String loaiFilter) throws SQLException {
-        List<SanPham> danhSach = new ArrayList<>();
+    public List<clothes> findAll(String keyword, String loaiFilter) throws SQLException {
+        List<clothes> danhSach = new ArrayList<>();
         String safeKeyword = keyword == null ? "" : keyword;
         boolean locTheoLoai = loaiFilter != null && !"Tất cả".equals(loaiFilter);
 
@@ -18,7 +18,7 @@ public class SanPhamDAO {
         }
         query.append(" ORDER BY ma_sp ASC");
 
-        try (Connection conn = sql.getConnection();
+        try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement(query.toString())) {
             String kw = "%" + safeKeyword + "%";
             ps.setString(1, kw);
@@ -30,7 +30,7 @@ public class SanPhamDAO {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    danhSach.add(new SanPham(
+                    danhSach.add(new clothes(
                             rs.getInt("ma_sp"),
                             rs.getString("ten_sp"),
                             rs.getString("loai"),
@@ -48,20 +48,20 @@ public class SanPhamDAO {
         return danhSach;
     }
 
-    public void insert(SanPham sp) throws SQLException {
+    public void insert(clothes sp) throws SQLException {
         String query = "INSERT INTO san_pham (ten_sp, loai, gia, chat_lieu, mau_sac, size, xuat_xu, thuong_hieu, so_luong_ton, mo_ta) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = sql.getConnection();
+        try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement(query)) {
             setSanPhamParams(ps, sp);
             ps.executeUpdate();
         }
     }
 
-    public void update(SanPham sp) throws SQLException {
+    public void update(clothes sp) throws SQLException {
         String query = "UPDATE san_pham SET ten_sp=?, loai=?, gia=?, chat_lieu=?, mau_sac=?, size=?, xuat_xu=?, thuong_hieu=?, so_luong_ton=?, mo_ta=? "
                 + "WHERE ma_sp=?";
-        try (Connection conn = sql.getConnection();
+        try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement(query)) {
             setSanPhamParams(ps, sp);
             ps.setInt(11, sp.getMaSp());
@@ -70,7 +70,7 @@ public class SanPhamDAO {
     }
 
     public void delete(int maSp) throws SQLException {
-        try (Connection conn = sql.getConnection();
+        try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement("DELETE FROM san_pham WHERE ma_sp=?")) {
             ps.setInt(1, maSp);
             ps.executeUpdate();
@@ -79,7 +79,7 @@ public class SanPhamDAO {
 
     public int[] getThongKe() throws SQLException {
         String query = "SELECT COUNT(*) AS tong_sp, SUM(so_luong_ton) AS tong_ton FROM san_pham";
-        try (Connection conn = sql.getConnection();
+        try (Connection conn = connect_sql.getConnection();
                 Statement st = conn.createStatement();
                 ResultSet rs = st.executeQuery(query)) {
             if (rs.next()) {
@@ -89,7 +89,7 @@ public class SanPhamDAO {
         return new int[] { 0, 0 };
     }
 
-    private void setSanPhamParams(PreparedStatement ps, SanPham sp) throws SQLException {
+    private void setSanPhamParams(PreparedStatement ps, clothes sp) throws SQLException {
         ps.setString(1, sp.getTenSp());
         ps.setString(2, sp.getLoai());
         ps.setLong(3, sp.getGia());

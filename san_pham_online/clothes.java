@@ -1,6 +1,6 @@
 package san_pham_online;
 
-public class SanPham {
+public class clothes {
     private int maSp;
     private String tenSp;
     private String loai;
@@ -13,10 +13,10 @@ public class SanPham {
     private int soLuongTon;
     private String moTa;
 
-    public SanPham() {
+    public clothes() {
     }
 
-    public SanPham(int maSp, String tenSp, String loai, long gia, String chatLieu,
+    public clothes(int maSp, String tenSp, String loai, long gia, String chatLieu,
             String mauSac, String size, String xuatXu, String thuongHieu,
             int soLuongTon, String moTa) {
         this.maSp = maSp;
