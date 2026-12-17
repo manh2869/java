@@ -3,6 +3,7 @@ package san_pham_online;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
+import javax.swing.plaf.ColorUIResource;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
@@ -13,11 +14,12 @@ import java.text.DecimalFormat;
 public class fornt extends JFrame {
     private static final Color CANVAS = new Color(244, 246, 243);
     private static final Color SURFACE = new Color(250, 250, 247);
-    private static final Color TEXT = new Color(39, 52, 46);
-    private static final Color MUTED_TEXT = new Color(99, 112, 107);
-    private static final Color BORDER = new Color(216, 223, 217);
-    private static final Color INPUT_BACKGROUND = new Color(232, 240, 234);
-    private static final Color SELECTION = new Color(221, 233, 226);
+    private static final Color TEXT = new Color(23, 33, 28);
+    private static final Color MUTED_TEXT = new Color(75, 88, 82);
+    private static final Color BORDER = new Color(180, 194, 184);
+    private static final Color INPUT_BACKGROUND = Color.WHITE;
+    private static final Color READONLY_BACKGROUND = new Color(236, 240, 237);
+    private static final Color SELECTION = new Color(204, 224, 212);
 
     // Các ô nhập liệu khớp với 11 cột trong bảng san_pham
     private JTextField txtMaSP, txtTenSP, txtGia, txtChatLieu, txtMauSac, txtSize, txtXuatXu, txtThuongHieu,
@@ -87,7 +89,7 @@ public class fornt extends JFrame {
         JButton btnMenuSP = createMenuButton("Quản Lý Sản Phẩm", true);
         JButton btnMenuThongKe = createMenuButton("Thống Kê Tồn Kho", false);
         JButton btnThoat = createMenuButton("Thoát Chương Trình", false);
-        btnThoat.setBackground(new Color(241, 224, 219));
+        btnThoat.setBackground(new Color(241, 218, 212));
 
         btnMenuThongKe.addActionListener(e -> thongKeNhanh());
         btnThoat.addActionListener(e -> System.exit(0));
@@ -107,7 +109,8 @@ public class fornt extends JFrame {
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setForeground(TEXT);
-        btn.setBackground(active ? new Color(207, 223, 214) : new Color(231, 236, 232));
+        btn.setBackground(active ? new Color(194, 216, 203) : new Color(231, 236, 232));
+        btn.setOpaque(true);
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -129,9 +132,18 @@ public class fornt extends JFrame {
         fieldsPanel.setBorder(new EmptyBorder(10, 15, 10, 10));
 
         txtMaSP = new JTextField();
-        txtMaSP.setEditable(false);
-        txtMaSP.setBackground(new Color(239, 242, 238));
+        txtMaSP.setOpaque(true);
+        txtMaSP.setBackground(READONLY_BACKGROUND);
         txtMaSP.setForeground(MUTED_TEXT);
+        txtMaSP.setDisabledTextColor(MUTED_TEXT);
+        txtMaSP.setCaretColor(MUTED_TEXT);
+        txtMaSP.setSelectionColor(SELECTION);
+        txtMaSP.setSelectedTextColor(TEXT);
+        txtMaSP.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtMaSP.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(3, 6, 3, 6)));
+        txtMaSP.setEditable(false);
         txtMaSP.setToolTipText("Mã SP tự động tăng trong MySQL");
 
         txtTenSP = new JTextField();
@@ -142,11 +154,7 @@ public class fornt extends JFrame {
                 "Váy", "Đầm", "Chân váy"
         });
         cbLoai.setEditable(true);
-        cbLoai.setBackground(INPUT_BACKGROUND);
-        cbLoai.setForeground(TEXT);
-        if (cbLoai.getEditor().getEditorComponent() instanceof JTextField editorField) {
-            styleTextField(editorField);
-        }
+        styleComboBox(cbLoai);
 
         txtGia = new JTextField();
         styleTextField(txtGia);
@@ -192,22 +200,30 @@ public class fornt extends JFrame {
 
         descPanel.add(new JLabel("Mô tả chi tiết sản phẩm:"), BorderLayout.NORTH);
         txtMoTa = new JTextArea(5, 20);
+        txtMoTa.setOpaque(true);
         txtMoTa.setBackground(INPUT_BACKGROUND);
         txtMoTa.setForeground(TEXT);
         txtMoTa.setCaretColor(TEXT);
+        txtMoTa.setSelectionColor(SELECTION);
+        txtMoTa.setSelectedTextColor(TEXT);
         txtMoTa.setLineWrap(true);
         txtMoTa.setWrapStyleWord(true);
         txtMoTa.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        descPanel.add(new JScrollPane(txtMoTa), BorderLayout.CENTER);
+        txtMoTa.setBorder(new EmptyBorder(4, 6, 4, 6));
+
+        JScrollPane descScroll = new JScrollPane(txtMoTa);
+        descScroll.setBorder(BorderFactory.createLineBorder(BORDER));
+        descScroll.getViewport().setBackground(INPUT_BACKGROUND);
+        descPanel.add(descScroll, BorderLayout.CENTER);
 
         // Thanh nút chức năng
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
         actionPanel.setBackground(new Color(239, 242, 238));
 
-        btnThem = createActionButton("Thêm Mới", new Color(216, 232, 220));
-        btnSua = createActionButton("Cập Nhật", new Color(241, 232, 210));
-        btnXoa = createActionButton("Xóa", new Color(241, 222, 217));
-        btnLamMoi = createActionButton("Làm Mới Form", new Color(228, 232, 228));
+        btnThem = createActionButton("Thêm Mới", new Color(204, 228, 210));
+        btnSua = createActionButton("Cập Nhật", new Color(242, 228, 196));
+        btnXoa = createActionButton("Xóa", new Color(242, 212, 206));
+        btnLamMoi = createActionButton("Làm Mới Form", new Color(226, 232, 228));
 
         actionPanel.add(btnThem);
         actionPanel.add(btnSua);
@@ -230,9 +246,12 @@ public class fornt extends JFrame {
         JButton btn = new JButton(text);
         btn.setBackground(bg);
         btn.setForeground(TEXT);
+        btn.setOpaque(true);
+        btn.setBorder(BorderFactory.createLineBorder(BORDER));
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setFocusPainted(false);
         btn.setPreferredSize(new Dimension(130, 34));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }
 
@@ -257,12 +276,19 @@ public class fornt extends JFrame {
                 "Quần jeans", "Quần kaki", "Quần short", "Quần tây", "Quần jogger", "Quần legging",
                 "Váy", "Đầm", "Chân váy"
         });
+        styleComboBox(cbLocLoai);
         searchPanel.add(cbLocLoai);
 
         JButton btnTim = new JButton("Tìm Kiếm");
-        btnTim.setBackground(new Color(221, 231, 224));
+        btnTim.setBackground(new Color(209, 225, 214));
         btnTim.setForeground(TEXT);
+        btnTim.setOpaque(true);
+        btnTim.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnTim.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(4, 14, 4, 14)));
         btnTim.setFocusPainted(false);
+        btnTim.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnTim.addActionListener(
                 e -> loadDataToTable(txtTimKiem.getText().trim(), cbLocLoai.getSelectedItem().toString()));
         searchPanel.add(btnTim);
@@ -283,12 +309,14 @@ public class fornt extends JFrame {
         table.setRowHeight(28);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        table.setOpaque(true);
         table.setBackground(INPUT_BACKGROUND);
         table.setForeground(TEXT);
-        table.setGridColor(new Color(232, 236, 231));
+        table.setGridColor(new Color(224, 230, 225));
         table.setSelectionBackground(SELECTION);
         table.setSelectionForeground(TEXT);
-        table.getTableHeader().setBackground(new Color(239, 242, 238));
+        table.getTableHeader().setOpaque(true);
+        table.getTableHeader().setBackground(new Color(231, 237, 233));
         table.getTableHeader().setForeground(TEXT);
 
         table.getColumnModel().getColumn(0).setPreferredWidth(55);
@@ -315,15 +343,69 @@ public class fornt extends JFrame {
             }
         });
 
+        JScrollPane tableScroll = new JScrollPane(table);
+        tableScroll.setBorder(BorderFactory.createLineBorder(BORDER));
+        tableScroll.getViewport().setBackground(INPUT_BACKGROUND);
+
         panel.add(searchPanel, BorderLayout.NORTH);
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(tableScroll, BorderLayout.CENTER);
         return panel;
     }
 
     private void styleTextField(JTextField field) {
+        field.setOpaque(true);
         field.setBackground(INPUT_BACKGROUND);
         field.setForeground(TEXT);
         field.setCaretColor(TEXT);
+        field.setSelectionColor(SELECTION);
+        field.setSelectedTextColor(TEXT);
+        field.setDisabledTextColor(MUTED_TEXT);
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(3, 6, 3, 6)));
+    }
+
+    private void styleComboBox(JComboBox<String> comboBox) {
+        comboBox.setOpaque(true);
+        comboBox.setBackground(INPUT_BACKGROUND);
+        comboBox.setForeground(TEXT);
+        comboBox.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        comboBox.setBorder(BorderFactory.createLineBorder(BORDER));
+        comboBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                setOpaque(true);
+                setBackground(isSelected ? SELECTION : INPUT_BACKGROUND);
+                setForeground(TEXT);
+                setFont(new Font("Segoe UI", Font.PLAIN, 13));
+                setBorder(new EmptyBorder(3, 6, 3, 6));
+                if (list != null) {
+                    if (!INPUT_BACKGROUND.equals(list.getBackground())) {
+                        list.setBackground(INPUT_BACKGROUND);
+                    }
+                    if (!TEXT.equals(list.getForeground())) {
+                        list.setForeground(TEXT);
+                    }
+                    if (!SELECTION.equals(list.getSelectionBackground())) {
+                        list.setSelectionBackground(SELECTION);
+                    }
+                    if (!TEXT.equals(list.getSelectionForeground())) {
+                        list.setSelectionForeground(TEXT);
+                    }
+                }
+                return this;
+            }
+        });
+        if (comboBox.isEditable()) {
+            Component editor = comboBox.getEditor().getEditorComponent();
+            if (editor instanceof JTextField editorField) {
+                styleTextField(editorField);
+                editorField.setBorder(new EmptyBorder(3, 6, 3, 6));
+            }
+        }
     }
 
     private String getVal(int row, int col) {
@@ -489,10 +571,51 @@ public class fornt extends JFrame {
 
     public static void main(String[] args) {
         try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception ignored) {
         }
-        UIManager.put("Label.foreground", TEXT);
+
+        ColorUIResource inputBg = new ColorUIResource(INPUT_BACKGROUND);
+        ColorUIResource textFg = new ColorUIResource(TEXT);
+        ColorUIResource mutedFg = new ColorUIResource(MUTED_TEXT);
+        ColorUIResource selectionBg = new ColorUIResource(SELECTION);
+
+        UIManager.put("Label.foreground", textFg);
+        UIManager.put("Panel.background", new ColorUIResource(SURFACE));
+        UIManager.put("OptionPane.background", new ColorUIResource(SURFACE));
+        UIManager.put("OptionPane.messageForeground", textFg);
+
+        UIManager.put("TextField.background", inputBg);
+        UIManager.put("TextField.foreground", textFg);
+        UIManager.put("TextField.caretForeground", textFg);
+        UIManager.put("TextField.selectionBackground", selectionBg);
+        UIManager.put("TextField.selectionForeground", textFg);
+
+        UIManager.put("TextArea.background", inputBg);
+        UIManager.put("TextArea.foreground", textFg);
+        UIManager.put("TextArea.caretForeground", textFg);
+        UIManager.put("TextArea.selectionBackground", selectionBg);
+        UIManager.put("TextArea.selectionForeground", textFg);
+
+        UIManager.put("ComboBox.background", inputBg);
+        UIManager.put("ComboBox.foreground", textFg);
+        UIManager.put("ComboBox.selectionBackground", selectionBg);
+        UIManager.put("ComboBox.selectionForeground", textFg);
+        UIManager.put("ComboBox.buttonBackground", new ColorUIResource(new Color(224, 232, 226)));
+        UIManager.put("ComboBox.disabledForeground", mutedFg);
+
+        UIManager.put("List.background", inputBg);
+        UIManager.put("List.foreground", textFg);
+        UIManager.put("List.selectionBackground", selectionBg);
+        UIManager.put("List.selectionForeground", textFg);
+
+        UIManager.put("Table.background", inputBg);
+        UIManager.put("Table.foreground", textFg);
+        UIManager.put("Table.selectionBackground", selectionBg);
+        UIManager.put("Table.selectionForeground", textFg);
+        UIManager.put("TableHeader.background", new ColorUIResource(new Color(231, 237, 233)));
+        UIManager.put("TableHeader.foreground", textFg);
+
         SwingUtilities.invokeLater(() -> new fornt().setVisible(true));
     }
 }
