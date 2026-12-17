@@ -34,12 +34,13 @@ public class Fornt extends JFrame {
     private final JPanel contentCards = new JPanel(contentLayout);
 
     private JTextField txtMaSP, txtTenSP, txtGia, txtChatLieu, txtMauSac, txtSize, txtXuatXu, txtThuongHieu,
-            txtSoLuongTon, txtTimKiem;
-    private JComboBox<String> cbLoai, cbLocLoai;
+            txtSoLuongTon, txtTimKiem, txtGiaTu, txtGiaDen;
+    private JComboBox<String> cbLoai, cbLocLoai, cbLocThuongHieu, cbLocTonKho;
     private JTextArea txtMoTa;
     private JButton btnThem, btnSua, btnXoa, btnLamMoi;
     private JTable table;
     private DefaultTableModel tableModel;
+    private JLabel lblSoLuongKetQua;
     private DefaultTableModel monthlyProductSalesModel, topProductsModel;
     private JLabel monthlyPeriodLabel, monthlyRevenueLabel;
     private DailyRevenueChart dailyRevenueChart;
@@ -74,7 +75,8 @@ public class Fornt extends JFrame {
         // Khởi tạo bảng và tải dữ liệu từ MySQL
         try {
             connect_sql.ensureSchema();
-            loadDataToTable("", "Tất cả");
+            refreshProductFilterOptions();
+            applyProductFilters();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this,
                     "Không thể kết nối hoặc khởi tạo cơ sở dữ liệu:\n" + e.getMessage(),
@@ -241,30 +243,68 @@ public class Fornt extends JFrame {
         panel.setBackground(UITheme.SURFACE);
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        // Thanh tìm kiếm & Lọc
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
+        JPanel searchPanel = new JPanel();
+        searchPanel.setLayout(new BoxLayout(searchPanel, BoxLayout.Y_AXIS));
         searchPanel.setBackground(UITheme.SURFACE);
 
-        searchPanel.add(new JLabel("Tìm tên / thương hiệu / chất liệu:"));
-        txtTimKiem = new JTextField(22);
+        JPanel keywordRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        keywordRow.setBackground(UITheme.SURFACE);
+        keywordRow.add(new JLabel("Tìm kiếm:"));
+        txtTimKiem = new JTextField(20);
         UITheme.styleTextField(txtTimKiem);
-        searchPanel.add(txtTimKiem);
-
-        searchPanel.add(new JLabel("Lọc theo Loại:"));
-        String[] loaiLoc = new String[LOAI_SAN_PHAM.length + 1];
-        loaiLoc[0] = "Tất cả";
-        System.arraycopy(LOAI_SAN_PHAM, 0, loaiLoc, 1, LOAI_SAN_PHAM.length);
-        cbLocLoai = new JComboBox<>(loaiLoc);
+        txtTimKiem.setToolTipText("Tìm theo tên sản phẩm, thương hiệu hoặc chất liệu");
+        keywordRow.add(txtTimKiem);
+        keywordRow.add(new JLabel("Danh mục:"));
+        cbLocLoai = new JComboBox<>(new String[] { "Tất cả" });
         UITheme.styleComboBox(cbLocLoai);
-        searchPanel.add(cbLocLoai);
+        cbLocLoai.setPreferredSize(new Dimension(150, 30));
+        keywordRow.add(cbLocLoai);
+        searchPanel.add(keywordRow);
 
-        JButton btnTim = UITheme.createSearchButton("Tìm Kiếm");
-        btnTim.addActionListener(e -> {
-            Object selectedFilter = cbLocLoai.getSelectedItem();
-            String filter = selectedFilter == null ? "Tất cả" : selectedFilter.toString();
-            loadDataToTable(txtTimKiem.getText().trim(), filter);
-        });
-        searchPanel.add(btnTim);
+        JPanel advancedRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        advancedRow.setBackground(UITheme.SURFACE);
+        advancedRow.add(new JLabel("Thương hiệu:"));
+        cbLocThuongHieu = new JComboBox<>(new String[] { "Tất cả" });
+        UITheme.styleComboBox(cbLocThuongHieu);
+        cbLocThuongHieu.setPreferredSize(new Dimension(150, 30));
+        advancedRow.add(cbLocThuongHieu);
+
+        advancedRow.add(new JLabel("Giá từ (VNĐ):"));
+        txtGiaTu = new JTextField(8);
+        UITheme.styleTextField(txtGiaTu);
+        txtGiaTu.setToolTipText("Nhập số nguyên, không dùng dấu phân cách");
+        advancedRow.add(txtGiaTu);
+        advancedRow.add(new JLabel("đến"));
+        txtGiaDen = new JTextField(8);
+        UITheme.styleTextField(txtGiaDen);
+        txtGiaDen.setToolTipText("Nhập số nguyên, không dùng dấu phân cách");
+        advancedRow.add(txtGiaDen);
+
+        advancedRow.add(new JLabel("Tồn kho:"));
+        cbLocTonKho = new JComboBox<>(new String[] { "Tất cả", "Còn hàng", "Hết hàng" });
+        UITheme.styleComboBox(cbLocTonKho);
+        cbLocTonKho.setPreferredSize(new Dimension(115, 30));
+        advancedRow.add(cbLocTonKho);
+
+        JButton btnTim = UITheme.createSearchButton("Áp dụng lọc");
+        btnTim.addActionListener(e -> applyProductFilters());
+        advancedRow.add(btnTim);
+        JButton btnDatLai = UITheme.createActionButton("Xóa lọc", UITheme.BTN_REFRESH_BG);
+        btnDatLai.addActionListener(e -> resetProductFilters());
+        advancedRow.add(btnDatLai);
+        searchPanel.add(advancedRow);
+
+        lblSoLuongKetQua = new JLabel(" ");
+        lblSoLuongKetQua.setForeground(UITheme.MUTED_TEXT);
+        lblSoLuongKetQua.setFont(UITheme.FONT_REGULAR);
+        JPanel resultCountRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        resultCountRow.setBackground(UITheme.SURFACE);
+        resultCountRow.add(lblSoLuongKetQua);
+        searchPanel.add(resultCountRow);
+
+        txtTimKiem.addActionListener(e -> applyProductFilters());
+        txtGiaTu.addActionListener(e -> applyProductFilters());
+        txtGiaDen.addActionListener(e -> applyProductFilters());
 
         // Bảng 11 cột khớp với bảng san_pham
         String[] columns = {
@@ -467,10 +507,97 @@ public class Fornt extends JFrame {
 
     // --- XỬ LÝ SỰ KIỆN GỌI QUA SanPhamDAO ---
 
-    private void loadDataToTable(String keyword, String loaiFilter) {
+    private void refreshProductFilterOptions() {
+        String selectedCategory = getSelectedFilterValue(cbLocLoai);
+        String selectedBrand = getSelectedFilterValue(cbLocThuongHieu);
+        try {
+            query_sql.ProductFilterOptions options = sanPhamDAO.findProductFilterOptions();
+            setFilterOptions(cbLocLoai, options.categories(), selectedCategory);
+            setFilterOptions(cbLocThuongHieu, options.brands(), selectedBrand);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Lỗi tải danh mục và thương hiệu: " + e.getMessage(),
+                    "Lỗi Cơ Sở Dữ Liệu",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void setFilterOptions(JComboBox<String> combo, List<String> options, String selected) {
+        DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
+        model.addElement("Tất cả");
+        for (String option : options) {
+            model.addElement(option);
+        }
+        combo.setModel(model);
+        if (selected != null && options.contains(selected)) {
+            combo.setSelectedItem(selected);
+        }
+    }
+
+    private String getSelectedFilterValue(JComboBox<String> combo) {
+        Object selected = combo.getSelectedItem();
+        if (selected == null || "Tất cả".equals(selected.toString())) {
+            return null;
+        }
+        return selected.toString();
+    }
+
+    private Long parsePriceFilter(JTextField field, String label) {
+        String value = field.getText().trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (!value.matches("\\d+")) {
+            throw new IllegalArgumentException(label + " phải là số nguyên không âm.");
+        }
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(label + " vượt quá giới hạn cho phép.");
+        }
+    }
+
+    private void applyProductFilters() {
+        try {
+            Long minPrice = parsePriceFilter(txtGiaTu, "Giá từ");
+            Long maxPrice = parsePriceFilter(txtGiaDen, "Giá đến");
+            if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+                throw new IllegalArgumentException("Giá từ không được lớn hơn giá đến.");
+            }
+
+            String stockSelection = String.valueOf(cbLocTonKho.getSelectedItem());
+            query_sql.StockFilter stockFilter = query_sql.StockFilter.ALL;
+            if ("Còn hàng".equals(stockSelection)) {
+                stockFilter = query_sql.StockFilter.IN_STOCK;
+            } else if ("Hết hàng".equals(stockSelection)) {
+                stockFilter = query_sql.StockFilter.OUT_OF_STOCK;
+            }
+            loadDataToTable(new query_sql.ProductFilter(
+                    txtTimKiem.getText().trim(),
+                    getSelectedFilterValue(cbLocLoai),
+                    getSelectedFilterValue(cbLocThuongHieu),
+                    minPrice,
+                    maxPrice,
+                    stockFilter));
+        } catch (IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Bộ lọc không hợp lệ", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void resetProductFilters() {
+        txtTimKiem.setText("");
+        txtGiaTu.setText("");
+        txtGiaDen.setText("");
+        cbLocLoai.setSelectedIndex(0);
+        cbLocThuongHieu.setSelectedIndex(0);
+        cbLocTonKho.setSelectedIndex(0);
+        applyProductFilters();
+    }
+
+    private void loadDataToTable(query_sql.ProductFilter filter) {
         tableModel.setRowCount(0);
         try {
-            List<clothes> danhSach = sanPhamDAO.findAll(keyword, loaiFilter);
+            List<clothes> danhSach = sanPhamDAO.findAll(filter);
             for (clothes sp : danhSach) {
                 tableModel.addRow(new Object[] {
                         sp.getMaSp(),
@@ -486,8 +613,10 @@ public class Fornt extends JFrame {
                         sp.getMoTa()
                 });
             }
+            lblSoLuongKetQua.setText("Tìm thấy " + danhSach.size() + " sản phẩm");
         } catch (SQLException e) {
             e.printStackTrace();
+            lblSoLuongKetQua.setText("Không tải được dữ liệu");
             JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + e.getMessage());
         }
     }
@@ -588,7 +717,8 @@ public class Fornt extends JFrame {
             sanPhamDAO.insert(sp);
             JOptionPane.showMessageDialog(this, "Thêm sản phẩm mới thành công!");
             lamMoiForm();
-            loadDataToTable("", "Tất cả");
+            refreshProductFilterOptions();
+            applyProductFilters();
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "Giá bán và Số lượng tồn phải nhập số nguyên hợp lệ!");
         } catch (SQLException e) {
@@ -609,7 +739,8 @@ public class Fornt extends JFrame {
             sanPhamDAO.update(sp);
             JOptionPane.showMessageDialog(this, "Cập nhật sản phẩm thành công!");
             lamMoiForm();
-            loadDataToTable("", "Tất cả");
+            refreshProductFilterOptions();
+            applyProductFilters();
         } catch (NumberFormatException nfe) {
             JOptionPane.showMessageDialog(this, "Giá bán và Số lượng tồn phải nhập số nguyên hợp lệ!");
         } catch (SQLException e) {
@@ -630,7 +761,8 @@ public class Fornt extends JFrame {
                 sanPhamDAO.delete(maSP);
                 JOptionPane.showMessageDialog(this, "Đã xóa sản phẩm!");
                 lamMoiForm();
-                loadDataToTable("", "Tất cả");
+                refreshProductFilterOptions();
+                applyProductFilters();
             } catch (SQLException e) {
                 JOptionPane.showMessageDialog(this, "Lỗi xóa: " + e.getMessage());
             }

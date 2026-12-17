@@ -11,6 +11,24 @@ import java.util.List;
 import java.util.Map;
 
 public class query_sql {
+    public enum StockFilter {
+        ALL,
+        IN_STOCK,
+        OUT_OF_STOCK
+    }
+
+    public record ProductFilter(
+            String keyword,
+            String category,
+            String brand,
+            Long minPrice,
+            Long maxPrice,
+            StockFilter stockFilter) {
+    }
+
+    public record ProductFilterOptions(List<String> categories, List<String> brands) {
+    }
+
     public record ProductSales(Integer maSp, String tenSp, long soLuongBan, BigDecimal doanhSo) {
     }
 
@@ -21,26 +39,45 @@ public class query_sql {
             Map<LocalDate, BigDecimal> dailySales) {
     }
 
-    public List<clothes> findAll(String keyword, String loaiFilter) throws SQLException {
+    public List<clothes> findAll(ProductFilter filter) throws SQLException {
         List<clothes> danhSach = new ArrayList<>();
-        String safeKeyword = keyword == null ? "" : keyword;
-        boolean locTheoLoai = loaiFilter != null && !"Tất cả".equals(loaiFilter);
+        StringBuilder query = new StringBuilder("SELECT * FROM san_pham WHERE 1 = 1");
+        List<Object> parameters = new ArrayList<>();
 
-        StringBuilder query = new StringBuilder(
-                "SELECT * FROM san_pham WHERE (ten_sp LIKE ? OR thuong_hieu LIKE ? OR chat_lieu LIKE ?)");
-        if (locTheoLoai) {
-            query.append(" AND loai = ?");
+        if (filter.keyword() != null && !filter.keyword().isBlank()) {
+            query.append(" AND (ten_sp LIKE ? OR thuong_hieu LIKE ? OR chat_lieu LIKE ?)");
+            String keyword = "%" + filter.keyword().trim() + "%";
+            parameters.add(keyword);
+            parameters.add(keyword);
+            parameters.add(keyword);
+        }
+        if (filter.category() != null && !filter.category().isBlank()) {
+            query.append(" AND TRIM(loai) = ?");
+            parameters.add(filter.category());
+        }
+        if (filter.brand() != null && !filter.brand().isBlank()) {
+            query.append(" AND TRIM(thuong_hieu) = ?");
+            parameters.add(filter.brand());
+        }
+        if (filter.minPrice() != null) {
+            query.append(" AND gia >= ?");
+            parameters.add(filter.minPrice());
+        }
+        if (filter.maxPrice() != null) {
+            query.append(" AND gia <= ?");
+            parameters.add(filter.maxPrice());
+        }
+        if (filter.stockFilter() == StockFilter.IN_STOCK) {
+            query.append(" AND so_luong_ton > 0");
+        } else if (filter.stockFilter() == StockFilter.OUT_OF_STOCK) {
+            query.append(" AND so_luong_ton <= 0");
         }
         query.append(" ORDER BY ma_sp ASC");
 
         try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement(query.toString())) {
-            String kw = "%" + safeKeyword + "%";
-            ps.setString(1, kw);
-            ps.setString(2, kw);
-            ps.setString(3, kw);
-            if (locTheoLoai) {
-                ps.setString(4, loaiFilter);
+            for (int i = 0; i < parameters.size(); i++) {
+                ps.setObject(i + 1, parameters.get(i));
             }
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -61,6 +98,33 @@ public class query_sql {
             }
         }
         return danhSach;
+    }
+
+    public ProductFilterOptions findProductFilterOptions() throws SQLException {
+        String query = """
+                SELECT 'CATEGORY' AS option_type, TRIM(loai) AS option_value
+                FROM san_pham
+                WHERE loai IS NOT NULL AND TRIM(loai) <> ''
+                UNION
+                SELECT 'BRAND' AS option_type, TRIM(thuong_hieu) AS option_value
+                FROM san_pham
+                WHERE thuong_hieu IS NOT NULL AND TRIM(thuong_hieu) <> ''
+                ORDER BY option_type, option_value
+                """;
+        List<String> categories = new ArrayList<>();
+        List<String> brands = new ArrayList<>();
+        try (Connection conn = connect_sql.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                if ("CATEGORY".equals(rs.getString("option_type"))) {
+                    categories.add(rs.getString("option_value"));
+                } else {
+                    brands.add(rs.getString("option_value"));
+                }
+            }
+        }
+        return new ProductFilterOptions(List.copyOf(categories), List.copyOf(brands));
     }
 
     public void insert(clothes sp) throws SQLException {
