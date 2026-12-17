@@ -7,11 +7,18 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Fornt extends JFrame {
+    private static final String PRODUCT_CARD = "products";
+    private static final String SALES_CARD = "sales";
     private static final String[] LOAI_SAN_PHAM = {
             "Áo thun", "Áo sơ mi", "Áo polo", "Áo khoác", "Áo hoodie", "Áo len", "Áo blazer", "Áo tank top",
             "Quần jeans", "Quần kaki", "Quần short", "Quần tây", "Quần jogger", "Quần legging",
@@ -20,6 +27,8 @@ public class Fornt extends JFrame {
 
     private final query_sql sanPhamDAO = new query_sql();
     private final DecimalFormat df = new DecimalFormat("#,###");
+    private final CardLayout contentLayout = new CardLayout();
+    private final JPanel contentCards = new JPanel(contentLayout);
 
     private JTextField txtMaSP, txtTenSP, txtGia, txtChatLieu, txtMauSac, txtSize, txtXuatXu, txtThuongHieu,
             txtSoLuongTon, txtTimKiem;
@@ -28,6 +37,10 @@ public class Fornt extends JFrame {
     private JButton btnThem, btnSua, btnXoa, btnLamMoi;
     private JTable table;
     private DefaultTableModel tableModel;
+    private DefaultTableModel monthlyProductSalesModel, topProductsModel;
+    private JLabel monthlyPeriodLabel, monthlyRevenueLabel;
+    private DailyRevenueChart dailyRevenueChart;
+    private SwingWorker<query_sql.MonthlySalesStats, Void> salesStatsWorker;
 
     public Fornt() {
         setTitle("Phần Mềm Quản Lý Cửa Hàng Quần Áo");
@@ -48,7 +61,11 @@ public class Fornt extends JFrame {
         mainContent.add(createFormPanel(), BorderLayout.NORTH);
         mainContent.add(createTablePanel(), BorderLayout.CENTER);
 
-        add(mainContent, BorderLayout.CENTER);
+        contentCards.setBackground(UITheme.CANVAS);
+        contentCards.add(mainContent, PRODUCT_CARD);
+        contentCards.add(createSalesStatisticsPanel(), SALES_CARD);
+        contentLayout.show(contentCards, PRODUCT_CARD);
+        add(contentCards, BorderLayout.CENTER);
 
         // Khởi tạo bảng và tải dữ liệu từ MySQL
         try {
@@ -85,14 +102,27 @@ public class Fornt extends JFrame {
         sidebar.add(Box.createRigidArea(new Dimension(0, 35)));
 
         JButton btnMenuSP = UITheme.createMenuButton("Quản Lý Sản Phẩm", true);
+        JButton btnMenuDoanhSo = UITheme.createMenuButton("Thống Kê Doanh Số", false);
         JButton btnMenuThongKe = UITheme.createMenuButton("Thống Kê Tồn Kho", false);
         JButton btnThoat = UITheme.createMenuButton("Thoát Chương Trình", false);
         btnThoat.setBackground(UITheme.BTN_EXIT_BG);
 
+        btnMenuSP.addActionListener(e -> {
+            hienThiQuanLySanPham();
+            btnMenuSP.setBackground(UITheme.MENU_ACTIVE_BG);
+            btnMenuDoanhSo.setBackground(UITheme.SIDEBAR_BG);
+        });
+        btnMenuDoanhSo.addActionListener(e -> {
+            hienThiThongKeDoanhSo();
+            btnMenuSP.setBackground(UITheme.SIDEBAR_BG);
+            btnMenuDoanhSo.setBackground(UITheme.MENU_ACTIVE_BG);
+        });
         btnMenuThongKe.addActionListener(e -> thongKeNhanh());
         btnThoat.addActionListener(e -> System.exit(0));
 
         sidebar.add(btnMenuSP);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
+        sidebar.add(btnMenuDoanhSo);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuThongKe);
         sidebar.add(Box.createVerticalGlue());
@@ -268,6 +298,110 @@ public class Fornt extends JFrame {
         return panel;
     }
 
+    private JPanel createSalesStatisticsPanel() {
+        JPanel panel = new JPanel(new BorderLayout(12, 12));
+        panel.setBackground(UITheme.CANVAS);
+        panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+        JPanel header = new JPanel(new BorderLayout(12, 8));
+        header.setBackground(UITheme.CANVAS);
+
+        JPanel titlePanel = new JPanel();
+        titlePanel.setBackground(UITheme.CANVAS);
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Thống kê doanh số");
+        title.setFont(UITheme.FONT_BRAND);
+        title.setForeground(UITheme.TEXT);
+        monthlyPeriodLabel = new JLabel();
+        monthlyPeriodLabel.setFont(UITheme.FONT_REGULAR);
+        monthlyPeriodLabel.setForeground(UITheme.MUTED_TEXT);
+        titlePanel.add(title);
+        titlePanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        titlePanel.add(monthlyPeriodLabel);
+        header.add(titlePanel, BorderLayout.WEST);
+
+        JPanel totalCard = new JPanel();
+        totalCard.setBackground(UITheme.SUB_SURFACE);
+        totalCard.setBorder(new EmptyBorder(10, 18, 10, 18));
+        totalCard.setLayout(new BoxLayout(totalCard, BoxLayout.Y_AXIS));
+        JLabel totalCaption = new JLabel("TỔNG DOANH SỐ TRONG THÁNG");
+        totalCaption.setFont(UITheme.FONT_BOLD);
+        totalCaption.setForeground(UITheme.MUTED_TEXT);
+        monthlyRevenueLabel = new JLabel("0 VNĐ");
+        monthlyRevenueLabel.setFont(new Font("Segoe UI", Font.BOLD, 26));
+        monthlyRevenueLabel.setForeground(UITheme.TEXT);
+        totalCard.add(totalCaption);
+        totalCard.add(Box.createRigidArea(new Dimension(0, 5)));
+        totalCard.add(monthlyRevenueLabel);
+        header.add(totalCard, BorderLayout.EAST);
+        panel.add(header, BorderLayout.NORTH);
+
+        monthlyProductSalesModel = createReadOnlyTableModel(
+                "Mã SP", "Tên sản phẩm", "Số lượng bán", "Doanh số");
+        JTable monthlyProductTable = new JTable(monthlyProductSalesModel);
+        UITheme.styleTable(monthlyProductTable);
+        monthlyProductTable.getColumnModel().getColumn(0).setPreferredWidth(55);
+        monthlyProductTable.getColumnModel().getColumn(1).setPreferredWidth(170);
+        monthlyProductTable.getColumnModel().getColumn(2).setPreferredWidth(95);
+        monthlyProductTable.getColumnModel().getColumn(3).setPreferredWidth(130);
+
+        topProductsModel = createReadOnlyTableModel(
+                "Hạng", "Tên sản phẩm", "Số lượng bán", "Doanh số");
+        JTable topProductsTable = new JTable(topProductsModel);
+        UITheme.styleTable(topProductsTable);
+        topProductsTable.getColumnModel().getColumn(0).setPreferredWidth(45);
+        topProductsTable.getColumnModel().getColumn(1).setPreferredWidth(170);
+        topProductsTable.getColumnModel().getColumn(2).setPreferredWidth(95);
+        topProductsTable.getColumnModel().getColumn(3).setPreferredWidth(130);
+
+        JPanel productTables = new JPanel(new GridLayout(1, 2, 12, 12));
+        productTables.setBackground(UITheme.CANVAS);
+        productTables.setPreferredSize(new Dimension(900, 240));
+        productTables.add(createStatisticsTablePanel("Doanh số theo sản phẩm", monthlyProductTable));
+        productTables.add(createStatisticsTablePanel("3 sản phẩm bán chạy nhất", topProductsTable));
+
+        dailyRevenueChart = new DailyRevenueChart();
+        JPanel chartPanel = new JPanel(new BorderLayout(0, 6));
+        chartPanel.setBackground(UITheme.SURFACE);
+        chartPanel.setBorder(new EmptyBorder(10, 12, 8, 12));
+        JLabel chartTitle = new JLabel("Doanh số theo từng ngày (VNĐ)");
+        chartTitle.setFont(UITheme.FONT_SECTION);
+        chartTitle.setForeground(UITheme.TEXT);
+        chartPanel.add(chartTitle, BorderLayout.NORTH);
+        chartPanel.add(dailyRevenueChart, BorderLayout.CENTER);
+
+        JPanel details = new JPanel(new BorderLayout(12, 12));
+        details.setBackground(UITheme.CANVAS);
+        details.add(productTables, BorderLayout.NORTH);
+        details.add(chartPanel, BorderLayout.CENTER);
+        panel.add(details, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private DefaultTableModel createReadOnlyTableModel(String... columns) {
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+    }
+
+    private JPanel createStatisticsTablePanel(String title, JTable statsTable) {
+        JPanel panel = new JPanel(new BorderLayout(0, 6));
+        panel.setBackground(UITheme.SURFACE);
+        panel.setBorder(new EmptyBorder(8, 8, 8, 8));
+        JLabel heading = new JLabel(title);
+        heading.setFont(UITheme.FONT_SECTION);
+        heading.setForeground(UITheme.TEXT);
+
+        JScrollPane scrollPane = new JScrollPane(statsTable);
+        UITheme.styleScrollPane(scrollPane);
+        panel.add(heading, BorderLayout.NORTH);
+        panel.add(scrollPane, BorderLayout.CENTER);
+        return panel;
+    }
+
     // --- HÀM HỖ TRỢ DỮ LIỆU GIỮA FORM VÀ BẢNG ---
 
     private void fillFormFromRow(int row) {
@@ -354,6 +488,89 @@ public class Fornt extends JFrame {
         }
     }
 
+    private void hienThiQuanLySanPham() {
+        contentLayout.show(contentCards, PRODUCT_CARD);
+    }
+
+    private void hienThiThongKeDoanhSo() {
+        contentLayout.show(contentCards, SALES_CARD);
+        if (salesStatsWorker != null && !salesStatsWorker.isDone()) {
+            return;
+        }
+
+        YearMonth month = YearMonth.now();
+        monthlyPeriodLabel.setText("Tháng " + month.getMonthValue() + " / " + month.getYear());
+        monthlyRevenueLabel.setText("Đang tải...");
+        monthlyProductSalesModel.setRowCount(0);
+        topProductsModel.setRowCount(0);
+        dailyRevenueChart.setLoading();
+
+        SwingWorker<query_sql.MonthlySalesStats, Void> worker = new SwingWorker<>() {
+            @Override
+            protected query_sql.MonthlySalesStats doInBackground() throws SQLException {
+                return sanPhamDAO.getMonthlySalesStats(month);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    hienThiKetQuaThongKeDoanhSo(month, get());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    thongBaoLoiThongKe("Tải thống kê doanh số đã bị gián đoạn.");
+                } catch (java.util.concurrent.ExecutionException e) {
+                    Throwable cause = e.getCause();
+                    thongBaoLoiThongKe(cause == null ? e.getMessage() : cause.getMessage());
+                } finally {
+                    if (salesStatsWorker == this) {
+                        salesStatsWorker = null;
+                    }
+                }
+            }
+        };
+        salesStatsWorker = worker;
+        worker.execute();
+    }
+
+    private void hienThiKetQuaThongKeDoanhSo(
+            YearMonth month, query_sql.MonthlySalesStats stats) {
+        monthlyPeriodLabel.setText("Tháng " + month.getMonthValue() + " / " + month.getYear());
+        monthlyRevenueLabel.setText(formatCurrency(stats.totalRevenue()));
+
+        for (query_sql.ProductSales product : stats.productSales()) {
+            monthlyProductSalesModel.addRow(new Object[] {
+                    product.maSp() == null ? "—" : product.maSp(),
+                    product.tenSp(),
+                    product.soLuongBan(),
+                    formatCurrency(product.doanhSo())
+            });
+        }
+
+        for (int i = 0; i < stats.topProducts().size(); i++) {
+            query_sql.ProductSales product = stats.topProducts().get(i);
+            topProductsModel.addRow(new Object[] {
+                    i + 1,
+                    product.tenSp(),
+                    product.soLuongBan(),
+                    formatCurrency(product.doanhSo())
+            });
+        }
+        dailyRevenueChart.setData(month, stats.dailySales());
+    }
+
+    private void thongBaoLoiThongKe(String message) {
+        monthlyRevenueLabel.setText("Không tải được dữ liệu");
+        dailyRevenueChart.setError();
+        JOptionPane.showMessageDialog(this,
+                "Lỗi tải thống kê doanh số: " + message,
+                "Lỗi Cơ Sở Dữ Liệu",
+                JOptionPane.ERROR_MESSAGE);
+    }
+
+    private String formatCurrency(BigDecimal amount) {
+        return df.format(amount) + " VNĐ";
+    }
+
     private void themSanPham() {
         try {
             clothes sp = buildSanPhamFromForm(false);
@@ -422,6 +639,129 @@ public class Fornt extends JFrame {
                     "Báo Cáo Nhanh", JOptionPane.INFORMATION_MESSAGE);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Lỗi thống kê: " + e.getMessage());
+        }
+    }
+
+    private static class DailyRevenueChart extends JPanel {
+        private YearMonth month = YearMonth.now();
+        private Map<LocalDate, BigDecimal> dailyRevenue = Map.of();
+        private boolean loading;
+        private boolean loadFailed;
+
+        private DailyRevenueChart() {
+            setBackground(UITheme.SURFACE);
+            setPreferredSize(new Dimension(900, 300));
+        }
+
+        private void setData(YearMonth month, Map<LocalDate, BigDecimal> dailyRevenue) {
+            this.month = month;
+            this.dailyRevenue = new HashMap<>(dailyRevenue);
+            loading = false;
+            loadFailed = false;
+            repaint();
+        }
+
+        private void setLoading() {
+            loading = true;
+            loadFailed = false;
+            repaint();
+        }
+
+        private void setError() {
+            loading = false;
+            loadFailed = true;
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                int left = 88;
+                int right = getWidth() - 18;
+                int top = 18;
+                int bottom = getHeight() - 36;
+                int plotWidth = right - left;
+                int plotHeight = bottom - top;
+                if (plotWidth <= 0 || plotHeight <= 0) {
+                    return;
+                }
+
+                g.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+                FontMetrics metrics = g.getFontMetrics();
+                if (loading || loadFailed) {
+                    String message = loading ? "Đang tải dữ liệu..." : "Không tải được dữ liệu";
+                    g.setColor(UITheme.MUTED_TEXT);
+                    g.drawString(message,
+                            left + (plotWidth - metrics.stringWidth(message)) / 2,
+                            top + plotHeight / 2);
+                    return;
+                }
+
+                BigDecimal maxRevenue = dailyRevenue.values().stream()
+                        .max(BigDecimal::compareTo)
+                        .orElse(BigDecimal.ZERO);
+                if (maxRevenue.signum() == 0) {
+                    g.setColor(UITheme.MUTED_TEXT);
+                    String message = "Chưa có doanh số trong tháng này";
+                    g.drawString(message,
+                            left + (plotWidth - metrics.stringWidth(message)) / 2,
+                            top + plotHeight / 2);
+                    return;
+                }
+                double maxValue = maxRevenue.doubleValue();
+
+                for (int step = 0; step <= 4; step++) {
+                    double ratio = step / 4.0;
+                    int y = bottom - (int) Math.round(plotHeight * ratio);
+                    g.setColor(UITheme.TABLE_GRID);
+                    g.drawLine(left, y, right, y);
+
+                    String label = formatAxisValue(maxValue * ratio);
+                    g.setColor(UITheme.MUTED_TEXT);
+                    g.drawString(label, left - metrics.stringWidth(label) - 8, y + metrics.getAscent() / 2);
+                }
+
+                int daysInMonth = month.lengthOfMonth();
+                double dayWidth = (double) plotWidth / daysInMonth;
+                int barWidth = Math.max(3, (int) (dayWidth * 0.62));
+                for (int day = 1; day <= daysInMonth; day++) {
+                    LocalDate date = month.atDay(day);
+                    BigDecimal revenue = dailyRevenue.getOrDefault(date, BigDecimal.ZERO);
+                    int barHeight = (int) Math.round(
+                            Math.max(0, revenue.doubleValue()) / maxValue * plotHeight);
+                    int x = left + (int) Math.round((day - 1) * dayWidth + (dayWidth - barWidth) / 2);
+                    if (barHeight > 0) {
+                        g.setColor(UITheme.MENU_ACTIVE_BG);
+                        g.fillRoundRect(x, bottom - barHeight, barWidth, barHeight, 5, 5);
+                    }
+
+                    String dayLabel = Integer.toString(day);
+                    g.setColor(UITheme.MUTED_TEXT);
+                    g.drawString(dayLabel,
+                            left + (int) Math.round((day - 0.5) * dayWidth) - metrics.stringWidth(dayLabel) / 2,
+                            bottom + metrics.getAscent() + 6);
+                }
+            } finally {
+                g.dispose();
+            }
+        }
+
+        private String formatAxisValue(double value) {
+            DecimalFormat compactFormat = new DecimalFormat("0.#");
+            if (value >= 1_000_000_000) {
+                return compactFormat.format(value / 1_000_000_000) + " tỷ";
+            }
+            if (value >= 1_000_000) {
+                return compactFormat.format(value / 1_000_000) + " tr";
+            }
+            if (value >= 1_000) {
+                return compactFormat.format(value / 1_000) + "k";
+            }
+            return new DecimalFormat("#,##0").format(value);
         }
     }
 

@@ -1,10 +1,25 @@
 package manager;
 
+import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class query_sql {
+    public record ProductSales(Integer maSp, String tenSp, long soLuongBan, BigDecimal doanhSo) {
+    }
+
+    public record MonthlySalesStats(
+            BigDecimal totalRevenue,
+            List<ProductSales> productSales,
+            List<ProductSales> topProducts,
+            Map<LocalDate, BigDecimal> dailySales) {
+    }
 
     public List<clothes> findAll(String keyword, String loaiFilter) throws SQLException {
         List<clothes> danhSach = new ArrayList<>();
@@ -87,6 +102,71 @@ public class query_sql {
             }
         }
         return new int[] { 0, 0 };
+    }
+
+    public MonthlySalesStats getMonthlySalesStats(YearMonth month) throws SQLException {
+        String query = """
+                SELECT 'PRODUCT' AS row_type, ma_sp, ten_sp,
+                       SUM(so_luong_ban) AS so_luong_ban,
+                       SUM(thanh_tien) AS doanh_so,
+                       NULL AS ngay_ban
+                FROM doanh_thu
+                WHERE ngay_ban >= ? AND ngay_ban < ?
+                GROUP BY ma_sp, ten_sp
+                UNION ALL
+                SELECT 'DAY' AS row_type, NULL AS ma_sp, NULL AS ten_sp,
+                       NULL AS so_luong_ban,
+                       SUM(thanh_tien) AS doanh_so,
+                       ngay_ban
+                FROM doanh_thu
+                WHERE ngay_ban >= ? AND ngay_ban < ?
+                GROUP BY ngay_ban
+                """;
+        java.sql.Date startDate = java.sql.Date.valueOf(month.atDay(1));
+        java.sql.Date endDate = java.sql.Date.valueOf(month.plusMonths(1).atDay(1));
+        List<ProductSales> productSales = new ArrayList<>();
+        Map<LocalDate, BigDecimal> dailySales = new HashMap<>();
+        BigDecimal totalRevenue = BigDecimal.ZERO;
+
+        try (Connection conn = connect_sql.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setDate(1, startDate);
+            ps.setDate(2, endDate);
+            ps.setDate(3, startDate);
+            ps.setDate(4, endDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    BigDecimal revenue = rs.getBigDecimal("doanh_so");
+                    if ("PRODUCT".equals(rs.getString("row_type"))) {
+                        ProductSales product = new ProductSales(
+                                rs.getObject("ma_sp", Integer.class),
+                                rs.getString("ten_sp"),
+                                rs.getLong("so_luong_ban"),
+                                revenue);
+                        productSales.add(product);
+                        totalRevenue = totalRevenue.add(revenue);
+                    } else {
+                        dailySales.put(rs.getDate("ngay_ban").toLocalDate(), revenue);
+                    }
+                }
+            }
+        }
+
+        productSales.sort(Comparator.comparing(ProductSales::doanhSo).reversed()
+                .thenComparing(Comparator.comparingLong(ProductSales::soLuongBan).reversed())
+                .thenComparing(ProductSales::tenSp, String.CASE_INSENSITIVE_ORDER));
+        List<ProductSales> topProducts = productSales.stream()
+                .sorted(Comparator.comparingLong(ProductSales::soLuongBan).reversed()
+                        .thenComparing(ProductSales::doanhSo, Comparator.reverseOrder())
+                        .thenComparing(ProductSales::tenSp, String.CASE_INSENSITIVE_ORDER))
+                .limit(3)
+                .toList();
+
+        return new MonthlySalesStats(
+                totalRevenue,
+                List.copyOf(productSales),
+                topProducts,
+                Map.copyOf(dailySales));
     }
 
     private void setSanPhamParams(PreparedStatement ps, clothes sp) throws SQLException {
