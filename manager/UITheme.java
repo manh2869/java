@@ -1,4 +1,4 @@
-package san_pham_online;
+package manager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;

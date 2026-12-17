@@ -1,4 +1,4 @@
-package san_pham_online;
+package manager;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

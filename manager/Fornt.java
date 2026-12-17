@@ -1,4 +1,4 @@
-package san_pham_online;
+package manager;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -11,7 +11,7 @@ import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.util.List;
 
-public class fornt extends JFrame {
+public class Fornt extends JFrame {
     private static final String[] LOAI_SAN_PHAM = {
             "Áo thun", "Áo sơ mi", "Áo polo", "Áo khoác", "Áo hoodie", "Áo len", "Áo blazer", "Áo tank top",
             "Quần jeans", "Quần kaki", "Quần short", "Quần tây", "Quần jogger", "Quần legging",
@@ -29,7 +29,7 @@ public class fornt extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
 
-    public fornt() {
+    public Fornt() {
         setTitle("Phần Mềm Quản Lý Cửa Hàng Quần Áo");
         setSize(1280, 760);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -427,6 +427,6 @@ public class fornt extends JFrame {
 
     public static void main(String[] args) {
         UITheme.applyLookAndFeel();
-        SwingUtilities.invokeLater(() -> new fornt().setVisible(true));
+        SwingUtilities.invokeLater(() -> new Fornt().setVisible(true));
     }
 }

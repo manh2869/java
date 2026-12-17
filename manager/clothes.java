@@ -1,4 +1,4 @@
-package san_pham_online;
+package manager;
 
 public class clothes {
     private int maSp;
