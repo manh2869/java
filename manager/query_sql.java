@@ -92,18 +92,6 @@ public class query_sql {
         }
     }
 
-    public int[] getThongKe() throws SQLException {
-        String query = "SELECT COUNT(*) AS tong_sp, SUM(so_luong_ton) AS tong_ton FROM san_pham";
-        try (Connection conn = connect_sql.getConnection();
-                Statement st = conn.createStatement();
-                ResultSet rs = st.executeQuery(query)) {
-            if (rs.next()) {
-                return new int[] { rs.getInt("tong_sp"), rs.getInt("tong_ton") };
-            }
-        }
-        return new int[] { 0, 0 };
-    }
-
     public MonthlySalesStats getMonthlySalesStats(YearMonth month) throws SQLException {
         String query = """
                 SELECT 'PRODUCT' AS row_type, ma_sp, ten_sp,

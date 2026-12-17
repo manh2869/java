@@ -6,11 +6,26 @@ import java.sql.Statement;
 import java.sql.SQLException;
 
 public class connect_sql {
+    private static final String DEFAULT_URL =
+            "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
+    private static volatile String configuredUrl;
     private static volatile char[] configuredPassword;
 
     private static String envOrDefault(String name, String defaultValue) {
         String value = System.getenv(name);
         return value == null || value.trim().isEmpty() ? defaultValue : value;
+    }
+
+    public static String getDefaultUrl() {
+        return envOrDefault("DB_URL", DEFAULT_URL);
+    }
+
+    public static void setUrl(String url) {
+        if (url == null || !url.trim().startsWith("jdbc:mysql://")
+                || url.trim().length() <= "jdbc:mysql://".length()) {
+            throw new IllegalArgumentException("URL MySQL không hợp lệ.");
+        }
+        configuredUrl = url.trim();
     }
 
     public static void setPassword(char[] password) {
@@ -21,8 +36,7 @@ public class connect_sql {
     }
 
     public static Connection getConnection() throws SQLException {
-        String url = envOrDefault("DB_URL",
-                "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED");
+        String url = configuredUrl == null ? getDefaultUrl() : configuredUrl;
         String user = envOrDefault("DB_USER", "user");
         char[] configured = configuredPassword;
         String password = configured == null ? System.getenv("DB_PASSWORD") : new String(configured);

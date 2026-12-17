@@ -8,6 +8,8 @@ import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
@@ -25,6 +27,7 @@ public class Fornt extends JFrame {
             "Váy", "Đầm", "Chân váy"
     };
 
+    private final AccountSettings accountSettings;
     private final query_sql sanPhamDAO = new query_sql();
     private final DecimalFormat df = new DecimalFormat("#,###");
     private final CardLayout contentLayout = new CardLayout();
@@ -42,7 +45,8 @@ public class Fornt extends JFrame {
     private DailyRevenueChart dailyRevenueChart;
     private SwingWorker<query_sql.MonthlySalesStats, Void> salesStatsWorker;
 
-    public Fornt() {
+    public Fornt(AccountSettings accountSettings) {
+        this.accountSettings = accountSettings;
         setTitle("Phần Mềm Quản Lý Cửa Hàng Quần Áo");
         setSize(1280, 760);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -103,7 +107,7 @@ public class Fornt extends JFrame {
 
         JButton btnMenuSP = UITheme.createMenuButton("Quản Lý Sản Phẩm", true);
         JButton btnMenuDoanhSo = UITheme.createMenuButton("Thống Kê Doanh Số", false);
-        JButton btnMenuThongKe = UITheme.createMenuButton("Thống Kê Tồn Kho", false);
+        JButton btnMenuTaiKhoan = UITheme.createMenuButton("Tài Khoản", false);
         JButton btnThoat = UITheme.createMenuButton("Thoát Chương Trình", false);
         btnThoat.setBackground(UITheme.BTN_EXIT_BG);
 
@@ -117,14 +121,14 @@ public class Fornt extends JFrame {
             btnMenuSP.setBackground(UITheme.SIDEBAR_BG);
             btnMenuDoanhSo.setBackground(UITheme.MENU_ACTIVE_BG);
         });
-        btnMenuThongKe.addActionListener(e -> thongKeNhanh());
+        btnMenuTaiKhoan.addActionListener(e -> hienThiTaiKhoan());
         btnThoat.addActionListener(e -> System.exit(0));
 
         sidebar.add(btnMenuSP);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuDoanhSo);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
-        sidebar.add(btnMenuThongKe);
+        sidebar.add(btnMenuTaiKhoan);
         sidebar.add(Box.createVerticalGlue());
         sidebar.add(btnThoat);
 
@@ -532,6 +536,10 @@ public class Fornt extends JFrame {
         worker.execute();
     }
 
+    private void hienThiTaiKhoan() {
+        new AccountSettingsDialog(this, accountSettings).setVisible(true);
+    }
+
     private void hienThiKetQuaThongKeDoanhSo(
             YearMonth month, query_sql.MonthlySalesStats stats) {
         monthlyPeriodLabel.setText("Tháng " + month.getMonthValue() + " / " + month.getYear());
@@ -626,19 +634,6 @@ public class Fornt extends JFrame {
             } catch (SQLException e) {
                 JOptionPane.showMessageDialog(this, "Lỗi xóa: " + e.getMessage());
             }
-        }
-    }
-
-    private void thongKeNhanh() {
-        try {
-            int[] stats = sanPhamDAO.getThongKe();
-            JOptionPane.showMessageDialog(this,
-                    "THỐNG KÊ KHO HÀNG HIỆN TẠI:\n" +
-                            "- Tổng số mẫu sản phẩm: " + stats[0] + " mẫu\n" +
-                            "- Tổng số lượng quần áo trong kho: " + stats[1] + " chiếc",
-                    "Báo Cáo Nhanh", JOptionPane.INFORMATION_MESSAGE);
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Lỗi thống kê: " + e.getMessage());
         }
     }
 
@@ -768,10 +763,20 @@ public class Fornt extends JFrame {
     public static void main(String[] args) {
         UITheme.applyLookAndFeel();
         SwingUtilities.invokeLater(() -> {
-            Login loginDialog = new Login(null);
-            loginDialog.setVisible(true);
-            if (loginDialog.isAuthenticated()) {
-                new Fornt().setVisible(true);
+            try {
+                AccountSettings settings = AccountSettings.load();
+                connect_sql.setUrl(settings.getDatabaseUrl());
+
+                Login loginDialog = new Login(null, settings);
+                loginDialog.setVisible(true);
+                if (loginDialog.isAuthenticated()) {
+                    new Fornt(settings).setVisible(true);
+                }
+            } catch (IOException | GeneralSecurityException | IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(null,
+                        "Không thể tải cài đặt ứng dụng: " + e.getMessage(),
+                        "Lỗi cài đặt",
+                        JOptionPane.ERROR_MESSAGE);
             }
         });
     }

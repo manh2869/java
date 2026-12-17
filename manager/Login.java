@@ -3,15 +3,14 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
-    private static final String ADMIN_USERNAME = "admin";
-    private static final char[] ADMIN_PASSWORD = "admin".toCharArray();
-
+    private final AccountSettings accountSettings;
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
     private final JPasswordField databasePasswordField = new JPasswordField(18);
@@ -19,8 +18,9 @@ public class Login extends JDialog {
     private boolean authenticated;
     private boolean authenticating;
 
-    public Login(Window owner) {
+    public Login(Window owner, AccountSettings accountSettings) {
         super(owner, "Đăng nhập", ModalityType.APPLICATION_MODAL);
+        this.accountSettings = accountSettings;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
 
@@ -72,9 +72,19 @@ public class Login extends JDialog {
         }
 
         char[] enteredPassword = passwordField.getPassword();
-        boolean validCredentials = ADMIN_USERNAME.equals(usernameField.getText().trim())
-                && Arrays.equals(ADMIN_PASSWORD, enteredPassword);
-        Arrays.fill(enteredPassword, '\0');
+        boolean validCredentials;
+        try {
+            validCredentials = accountSettings.verifyAdminCredentials(
+                    usernameField.getText().trim(), enteredPassword);
+        } catch (GeneralSecurityException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Không thể xác thực tài khoản: " + e.getMessage(),
+                    "Lỗi đăng nhập",
+                    JOptionPane.ERROR_MESSAGE);
+            return;
+        } finally {
+            Arrays.fill(enteredPassword, '\0');
+        }
 
         if (!validCredentials) {
             passwordField.setText("");
