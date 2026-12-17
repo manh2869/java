@@ -82,22 +82,22 @@ public class query_sql {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    danhSach.add(new clothes(
-                            rs.getInt("ma_sp"),
-                            rs.getString("ten_sp"),
-                            rs.getString("loai"),
-                            rs.getLong("gia"),
-                            rs.getString("chat_lieu"),
-                            rs.getString("mau_sac"),
-                            rs.getString("size"),
-                            rs.getString("xuat_xu"),
-                            rs.getString("thuong_hieu"),
-                            rs.getInt("so_luong_ton"),
-                            rs.getString("mo_ta")));
+                    danhSach.add(mapProduct(rs));
                 }
             }
         }
         return danhSach;
+    }
+
+    public clothes findById(int maSp) throws SQLException {
+        String query = "SELECT * FROM san_pham WHERE ma_sp = ?";
+        try (Connection conn = connect_sql.getConnection();
+                PreparedStatement ps = conn.prepareStatement(query)) {
+            ps.setInt(1, maSp);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapProduct(rs) : null;
+            }
+        }
     }
 
     public ProductFilterOptions findProductFilterOptions() throws SQLException {
@@ -125,6 +125,21 @@ public class query_sql {
             }
         }
         return new ProductFilterOptions(List.copyOf(categories), List.copyOf(brands));
+    }
+
+    private clothes mapProduct(ResultSet rs) throws SQLException {
+        return new clothes(
+                rs.getInt("ma_sp"),
+                rs.getString("ten_sp"),
+                rs.getString("loai"),
+                rs.getLong("gia"),
+                rs.getString("chat_lieu"),
+                rs.getString("mau_sac"),
+                rs.getString("size"),
+                rs.getString("xuat_xu"),
+                rs.getString("thuong_hieu"),
+                rs.getInt("so_luong_ton"),
+                rs.getString("mo_ta"));
     }
 
     public void insert(clothes sp) throws SQLException {
