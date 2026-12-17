@@ -11,6 +11,14 @@ import java.sql.*;
 import java.text.DecimalFormat;
 
 public class fornt extends JFrame {
+    private static final Color CANVAS = new Color(244, 246, 243);
+    private static final Color SURFACE = new Color(250, 250, 247);
+    private static final Color TEXT = new Color(39, 52, 46);
+    private static final Color MUTED_TEXT = new Color(99, 112, 107);
+    private static final Color BORDER = new Color(216, 223, 217);
+    private static final Color INPUT_BACKGROUND = new Color(232, 240, 234);
+    private static final Color SELECTION = new Color(221, 233, 226);
+
     // Các ô nhập liệu khớp với 11 cột trong bảng san_pham
     private JTextField txtMaSP, txtTenSP, txtGia, txtChatLieu, txtMauSac, txtSize, txtXuatXu, txtThuongHieu,
             txtSoLuongTon, txtTimKiem;
@@ -27,13 +35,14 @@ public class fornt extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
+        getContentPane().setBackground(CANVAS);
 
         // 1. SIDEBAR BÊN TRÁI
         add(createSidebar(), BorderLayout.WEST);
 
         // 2. NỘI DUNG CHÍNH BÊN PHẢI
         JPanel mainContent = new JPanel(new BorderLayout(10, 10));
-        mainContent.setBackground(new Color(248, 250, 252));
+        mainContent.setBackground(CANVAS);
         mainContent.setBorder(new EmptyBorder(15, 15, 15, 15));
 
         mainContent.add(createFormPanel(), BorderLayout.NORTH);
@@ -56,17 +65,17 @@ public class fornt extends JFrame {
     private JPanel createSidebar() {
         JPanel sidebar = new JPanel();
         sidebar.setPreferredSize(new Dimension(210, 0));
-        sidebar.setBackground(new Color(30, 41, 59));
+        sidebar.setBackground(new Color(231, 236, 232));
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setBorder(new EmptyBorder(25, 15, 20, 15));
 
         JLabel lblBrand = new JLabel("FASHION STORE");
-        lblBrand.setForeground(Color.WHITE);
+        lblBrand.setForeground(TEXT);
         lblBrand.setFont(new Font("Segoe UI", Font.BOLD, 20));
         lblBrand.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel lblSub = new JLabel("Hệ Thống Quản Lý Kho");
-        lblSub.setForeground(new Color(148, 163, 184));
+        lblSub.setForeground(MUTED_TEXT);
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblSub.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -78,7 +87,7 @@ public class fornt extends JFrame {
         JButton btnMenuSP = createMenuButton("Quản Lý Sản Phẩm", true);
         JButton btnMenuThongKe = createMenuButton("Thống Kê Tồn Kho", false);
         JButton btnThoat = createMenuButton("Thoát Chương Trình", false);
-        btnThoat.setBackground(new Color(185, 28, 28));
+        btnThoat.setBackground(new Color(241, 224, 219));
 
         btnMenuThongKe.addActionListener(e -> thongKeNhanh());
         btnThoat.addActionListener(e -> System.exit(0));
@@ -97,8 +106,8 @@ public class fornt extends JFrame {
         btn.setMaximumSize(new Dimension(180, 42));
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btn.setForeground(Color.WHITE);
-        btn.setBackground(active ? new Color(37, 99, 235) : new Color(51, 65, 85));
+        btn.setForeground(TEXT);
+        btn.setBackground(active ? new Color(207, 223, 214) : new Color(231, 236, 232));
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -107,38 +116,52 @@ public class fornt extends JFrame {
 
     private JPanel createFormPanel() {
         JPanel container = new JPanel(new BorderLayout(15, 10));
-        container.setBackground(Color.WHITE);
+        container.setBackground(SURFACE);
         container.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(new Color(203, 213, 225)),
+                BorderFactory.createLineBorder(BORDER),
                 " Thông Tin Sản Phẩm Quần Áo ",
                 TitledBorder.LEFT, TitledBorder.TOP,
-                new Font("Segoe UI", Font.BOLD, 14), new Color(30, 41, 59)));
+                new Font("Segoe UI", Font.BOLD, 14), TEXT));
 
         // Lưới nhập liệu 5 hàng x 4 cột
         JPanel fieldsPanel = new JPanel(new GridLayout(5, 4, 12, 8));
-        fieldsPanel.setBackground(Color.WHITE);
+        fieldsPanel.setBackground(SURFACE);
         fieldsPanel.setBorder(new EmptyBorder(10, 15, 10, 10));
 
         txtMaSP = new JTextField();
         txtMaSP.setEditable(false);
-        txtMaSP.setBackground(new Color(241, 245, 249));
+        txtMaSP.setBackground(new Color(239, 242, 238));
+        txtMaSP.setForeground(MUTED_TEXT);
         txtMaSP.setToolTipText("Mã SP tự động tăng trong MySQL");
 
         txtTenSP = new JTextField();
+        styleTextField(txtTenSP);
         cbLoai = new JComboBox<>(new String[] {
                 "Áo thun", "Áo sơ mi", "Áo polo", "Áo khoác", "Áo hoodie", "Áo len", "Áo blazer", "Áo tank top",
                 "Quần jeans", "Quần kaki", "Quần short", "Quần tây", "Quần jogger", "Quần legging",
                 "Váy", "Đầm", "Chân váy"
         });
         cbLoai.setEditable(true);
+        cbLoai.setBackground(INPUT_BACKGROUND);
+        cbLoai.setForeground(TEXT);
+        if (cbLoai.getEditor().getEditorComponent() instanceof JTextField editorField) {
+            styleTextField(editorField);
+        }
 
         txtGia = new JTextField();
+        styleTextField(txtGia);
         txtChatLieu = new JTextField();
+        styleTextField(txtChatLieu);
         txtMauSac = new JTextField();
+        styleTextField(txtMauSac);
         txtSize = new JTextField();
+        styleTextField(txtSize);
         txtXuatXu = new JTextField();
+        styleTextField(txtXuatXu);
         txtThuongHieu = new JTextField();
+        styleTextField(txtThuongHieu);
         txtSoLuongTon = new JTextField();
+        styleTextField(txtSoLuongTon);
 
         fieldsPanel.add(new JLabel("Mã SP (Tự động):"));
         fieldsPanel.add(txtMaSP);
@@ -163,12 +186,15 @@ public class fornt extends JFrame {
 
         // Khu vực Mô tả bên phải
         JPanel descPanel = new JPanel(new BorderLayout(5, 5));
-        descPanel.setBackground(Color.WHITE);
+        descPanel.setBackground(SURFACE);
         descPanel.setBorder(new EmptyBorder(10, 5, 10, 15));
         descPanel.setPreferredSize(new Dimension(280, 180));
 
         descPanel.add(new JLabel("Mô tả chi tiết sản phẩm:"), BorderLayout.NORTH);
         txtMoTa = new JTextArea(5, 20);
+        txtMoTa.setBackground(INPUT_BACKGROUND);
+        txtMoTa.setForeground(TEXT);
+        txtMoTa.setCaretColor(TEXT);
         txtMoTa.setLineWrap(true);
         txtMoTa.setWrapStyleWord(true);
         txtMoTa.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -176,12 +202,12 @@ public class fornt extends JFrame {
 
         // Thanh nút chức năng
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 8));
-        actionPanel.setBackground(new Color(241, 245, 249));
+        actionPanel.setBackground(new Color(239, 242, 238));
 
-        btnThem = createActionButton("Thêm Mới", new Color(22, 163, 74));
-        btnSua = createActionButton("Cập Nhật", new Color(217, 119, 6));
-        btnXoa = createActionButton("Xóa", new Color(220, 38, 38));
-        btnLamMoi = createActionButton("Làm Mới Form", new Color(71, 85, 105));
+        btnThem = createActionButton("Thêm Mới", new Color(216, 232, 220));
+        btnSua = createActionButton("Cập Nhật", new Color(241, 232, 210));
+        btnXoa = createActionButton("Xóa", new Color(241, 222, 217));
+        btnLamMoi = createActionButton("Làm Mới Form", new Color(228, 232, 228));
 
         actionPanel.add(btnThem);
         actionPanel.add(btnSua);
@@ -203,7 +229,7 @@ public class fornt extends JFrame {
     private JButton createActionButton(String text, Color bg) {
         JButton btn = new JButton(text);
         btn.setBackground(bg);
-        btn.setForeground(Color.WHITE);
+        btn.setForeground(TEXT);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
         btn.setFocusPainted(false);
         btn.setPreferredSize(new Dimension(130, 34));
@@ -212,15 +238,16 @@ public class fornt extends JFrame {
 
     private JPanel createTablePanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
-        panel.setBackground(Color.WHITE);
+        panel.setBackground(SURFACE);
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
         // Thanh tìm kiếm & Lọc
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        searchPanel.setBackground(Color.WHITE);
+        searchPanel.setBackground(SURFACE);
 
         searchPanel.add(new JLabel("Tìm tên / thương hiệu / chất liệu:"));
         txtTimKiem = new JTextField(22);
+        styleTextField(txtTimKiem);
         searchPanel.add(txtTimKiem);
 
         searchPanel.add(new JLabel("Lọc theo Loại:"));
@@ -233,6 +260,9 @@ public class fornt extends JFrame {
         searchPanel.add(cbLocLoai);
 
         JButton btnTim = new JButton("Tìm Kiếm");
+        btnTim.setBackground(new Color(221, 231, 224));
+        btnTim.setForeground(TEXT);
+        btnTim.setFocusPainted(false);
         btnTim.addActionListener(
                 e -> loadDataToTable(txtTimKiem.getText().trim(), cbLocLoai.getSelectedItem().toString()));
         searchPanel.add(btnTim);
@@ -253,8 +283,13 @@ public class fornt extends JFrame {
         table.setRowHeight(28);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
-        table.setSelectionBackground(new Color(219, 234, 254));
-        table.setSelectionForeground(Color.BLACK);
+        table.setBackground(INPUT_BACKGROUND);
+        table.setForeground(TEXT);
+        table.setGridColor(new Color(232, 236, 231));
+        table.setSelectionBackground(SELECTION);
+        table.setSelectionForeground(TEXT);
+        table.getTableHeader().setBackground(new Color(239, 242, 238));
+        table.getTableHeader().setForeground(TEXT);
 
         table.getColumnModel().getColumn(0).setPreferredWidth(55);
         table.getColumnModel().getColumn(1).setPreferredWidth(180);
@@ -283,6 +318,12 @@ public class fornt extends JFrame {
         panel.add(searchPanel, BorderLayout.NORTH);
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
         return panel;
+    }
+
+    private void styleTextField(JTextField field) {
+        field.setBackground(INPUT_BACKGROUND);
+        field.setForeground(TEXT);
+        field.setCaretColor(TEXT);
     }
 
     private String getVal(int row, int col) {
@@ -451,6 +492,7 @@ public class fornt extends JFrame {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (Exception ignored) {
         }
+        UIManager.put("Label.foreground", TEXT);
         SwingUtilities.invokeLater(() -> new fornt().setVisible(true));
     }
 }
