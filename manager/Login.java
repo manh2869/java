@@ -3,7 +3,10 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
     private static final String ADMIN_USERNAME = "admin";
@@ -11,7 +14,10 @@ public class Login extends JDialog {
 
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
+    private final JPasswordField databasePasswordField = new JPasswordField(18);
+    private JButton cancelButton, loginButton;
     private boolean authenticated;
+    private boolean authenticating;
 
     public Login(Window owner) {
         super(owner, "Đăng nhập", ModalityType.APPLICATION_MODAL);
@@ -27,20 +33,23 @@ public class Login extends JDialog {
         title.setForeground(UITheme.TEXT);
         content.add(title, BorderLayout.NORTH);
 
-        JPanel fields = new JPanel(new GridLayout(2, 2, 10, 12));
+        JPanel fields = new JPanel(new GridLayout(3, 2, 10, 12));
         fields.setBackground(UITheme.SURFACE);
         fields.add(new JLabel("Tên đăng nhập:"));
         UITheme.styleTextField(usernameField);
         fields.add(usernameField);
-        fields.add(new JLabel("Mật khẩu:"));
+        fields.add(new JLabel("Mật khẩu admin:"));
         UITheme.styleTextField(passwordField);
         fields.add(passwordField);
+        fields.add(new JLabel("Mật khẩu MySQL:"));
+        UITheme.styleTextField(databasePasswordField);
+        fields.add(databasePasswordField);
         content.add(fields, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setBackground(UITheme.SURFACE);
-        JButton cancelButton = UITheme.createActionButton("Thoát", UITheme.BTN_REFRESH_BG);
-        JButton loginButton = UITheme.createActionButton("Đăng nhập", UITheme.BTN_ADD_BG);
+        cancelButton = UITheme.createActionButton("Thoát", UITheme.BTN_REFRESH_BG);
+        loginButton = UITheme.createActionButton("Đăng nhập", UITheme.BTN_ADD_BG);
         cancelButton.addActionListener(e -> dispose());
         loginButton.addActionListener(e -> authenticate());
         buttons.add(cancelButton);
@@ -58,22 +67,84 @@ public class Login extends JDialog {
     }
 
     private void authenticate() {
+        if (authenticating) {
+            return;
+        }
+
         char[] enteredPassword = passwordField.getPassword();
         boolean validCredentials = ADMIN_USERNAME.equals(usernameField.getText().trim())
                 && Arrays.equals(ADMIN_PASSWORD, enteredPassword);
         Arrays.fill(enteredPassword, '\0');
 
-        if (validCredentials) {
-            authenticated = true;
-            dispose();
+        if (!validCredentials) {
+            passwordField.setText("");
+            passwordField.requestFocusInWindow();
+            JOptionPane.showMessageDialog(this,
+                    "Tên đăng nhập hoặc mật khẩu admin không chính xác.",
+                    "Đăng nhập thất bại",
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        passwordField.setText("");
-        passwordField.requestFocusInWindow();
+        char[] databasePassword = databasePasswordField.getPassword();
+        boolean hasDatabasePassword = databasePassword.length > 0;
+        if (hasDatabasePassword) {
+            connect_sql.setPassword(databasePassword);
+        }
+        Arrays.fill(databasePassword, '\0');
+        if (!hasDatabasePassword) {
+            databasePasswordField.requestFocusInWindow();
+            JOptionPane.showMessageDialog(this,
+                    "Vui lòng nhập mật khẩu MySQL.",
+                    "Thiếu mật khẩu",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        databasePasswordField.setText("");
+        setAuthenticating(true);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws SQLException {
+                try (Connection ignored = connect_sql.getConnection()) {
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    authenticated = true;
+                    dispose();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    showDatabaseConnectionError("Kiểm tra kết nối bị gián đoạn.");
+                } catch (ExecutionException e) {
+                    Throwable cause = e.getCause();
+                    showDatabaseConnectionError(cause == null ? e.getMessage() : cause.getMessage());
+                } finally {
+                    setAuthenticating(false);
+                }
+            }
+        }.execute();
+    }
+
+    private void setAuthenticating(boolean authenticating) {
+        this.authenticating = authenticating;
+        usernameField.setEnabled(!authenticating);
+        passwordField.setEnabled(!authenticating);
+        databasePasswordField.setEnabled(!authenticating);
+        cancelButton.setEnabled(!authenticating);
+        loginButton.setEnabled(!authenticating);
+        loginButton.setText(authenticating ? "Đang kiểm tra..." : "Đăng nhập");
+    }
+
+    private void showDatabaseConnectionError(String message) {
         JOptionPane.showMessageDialog(this,
-                "Tên đăng nhập hoặc mật khẩu không chính xác.",
-                "Đăng nhập thất bại",
+                "Không thể kết nối MySQL. Kiểm tra lại mật khẩu và cấu hình máy chủ.\n" + message,
+                "Kết nối thất bại",
                 JOptionPane.ERROR_MESSAGE);
+        databasePasswordField.requestFocusInWindow();
     }
 }

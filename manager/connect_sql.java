@@ -6,18 +6,28 @@ import java.sql.Statement;
 import java.sql.SQLException;
 
 public class connect_sql {
+    private static volatile char[] configuredPassword;
+
     private static String envOrDefault(String name, String defaultValue) {
         String value = System.getenv(name);
         return value == null || value.trim().isEmpty() ? defaultValue : value;
+    }
+
+    public static void setPassword(char[] password) {
+        if (password == null || password.length == 0) {
+            throw new IllegalArgumentException("Mật khẩu MySQL không được để trống.");
+        }
+        configuredPassword = password.clone();
     }
 
     public static Connection getConnection() throws SQLException {
         String url = envOrDefault("DB_URL",
                 "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED");
         String user = envOrDefault("DB_USER", "user");
-        String password = System.getenv("DB_PASSWORD");
+        char[] configured = configuredPassword;
+        String password = configured == null ? System.getenv("DB_PASSWORD") : new String(configured);
         if (password == null || password.trim().isEmpty()) {
-            throw new SQLException("Thiếu biến môi trường DB_PASSWORD.");
+            throw new SQLException("Thiếu mật khẩu MySQL. Nhập mật khẩu khi đăng nhập hoặc cấu hình DB_PASSWORD.");
         }
         return DriverManager.getConnection(url, user, password);
     }
