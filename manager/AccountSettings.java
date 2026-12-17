@@ -102,11 +102,10 @@ public class AccountSettings {
         }
     }
 
-    public void update(String username, char[] newPassword, String url)
+    public void updateAccount(String username, char[] newPassword)
             throws IOException, GeneralSecurityException {
         String normalizedUsername = username == null ? "" : username.trim();
-        String normalizedUrl = url == null ? "" : url.trim();
-        validateSettings(normalizedUsername, normalizedUrl);
+        validateUsername(normalizedUsername);
 
         byte[] nextSalt = passwordSalt;
         byte[] nextHash = passwordHash;
@@ -118,18 +117,32 @@ public class AccountSettings {
             nextIterations = PASSWORD_ITERATIONS;
         }
 
-        persist(normalizedUsername, nextSalt, nextHash, nextIterations, normalizedUrl);
+        persist(normalizedUsername, nextSalt, nextHash, nextIterations, databaseUrl);
         adminUsername = normalizedUsername;
         passwordSalt = nextSalt;
         passwordHash = nextHash;
         passwordIterations = nextIterations;
+    }
+
+    public void updateDatabaseUrl(String url) throws IOException {
+        String normalizedUrl = url == null ? "" : url.trim();
+        validateDatabaseUrl(normalizedUrl);
+        persist(adminUsername, passwordSalt, passwordHash, passwordIterations, normalizedUrl);
         databaseUrl = normalizedUrl;
     }
 
     private static void validateSettings(String username, String url) {
+        validateUsername(username);
+        validateDatabaseUrl(url);
+    }
+
+    private static void validateUsername(String username) {
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("Tên tài khoản không được để trống.");
         }
+    }
+
+    private static void validateDatabaseUrl(String url) {
         if (url == null || !url.startsWith("jdbc:mysql://")
                 || url.length() <= "jdbc:mysql://".length()) {
             throw new IllegalArgumentException("URL phải bắt đầu bằng jdbc:mysql://.");

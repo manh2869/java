@@ -12,7 +12,6 @@ public class AccountSettingsDialog extends JDialog {
     private final JTextField usernameField;
     private final JPasswordField newPasswordField = new JPasswordField(24);
     private final JPasswordField confirmPasswordField = new JPasswordField(24);
-    private final JTextField databaseUrlField;
 
     public AccountSettingsDialog(Window owner, AccountSettings accountSettings) {
         super(owner, "Tài khoản", ModalityType.APPLICATION_MODAL);
@@ -24,12 +23,12 @@ public class AccountSettingsDialog extends JDialog {
         content.setBackground(UITheme.SURFACE);
         content.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        JLabel title = new JLabel("Cài đặt tài khoản và MySQL");
+        JLabel title = new JLabel("Cài đặt tài khoản admin");
         title.setFont(UITheme.FONT_BRAND);
         title.setForeground(UITheme.TEXT);
         content.add(title, BorderLayout.NORTH);
 
-        JPanel fields = new JPanel(new GridLayout(4, 2, 10, 12));
+        JPanel fields = new JPanel(new GridLayout(3, 2, 10, 12));
         fields.setBackground(UITheme.SURFACE);
 
         fields.add(new JLabel("Tên tài khoản admin:"));
@@ -45,10 +44,6 @@ public class AccountSettingsDialog extends JDialog {
         UITheme.styleTextField(confirmPasswordField);
         fields.add(confirmPasswordField);
 
-        fields.add(new JLabel("URL MySQL:"));
-        databaseUrlField = new JTextField(accountSettings.getDatabaseUrl(), 32);
-        UITheme.styleTextField(databaseUrlField);
-        fields.add(databaseUrlField);
         content.add(fields, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -80,13 +75,11 @@ public class AccountSettingsDialog extends JDialog {
                 return;
             }
 
-            accountSettings.update(
+            accountSettings.updateAccount(
                     usernameField.getText(),
-                    newPassword,
-                    databaseUrlField.getText());
-            connect_sql.setUrl(accountSettings.getDatabaseUrl());
+                    newPassword);
             JOptionPane.showMessageDialog(this,
-                    "Đã lưu cài đặt tài khoản và URL MySQL.",
+                    "Đã lưu cài đặt tài khoản.",
                     "Thành công",
                     JOptionPane.INFORMATION_MESSAGE);
             dispose();

@@ -3,6 +3,7 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -13,6 +14,7 @@ public class Login extends JDialog {
     private final AccountSettings accountSettings;
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
+    private final JTextField databaseUrlField;
     private final JPasswordField databasePasswordField = new JPasswordField(18);
     private JButton cancelButton, loginButton;
     private boolean authenticated;
@@ -23,6 +25,7 @@ public class Login extends JDialog {
         this.accountSettings = accountSettings;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
+        databaseUrlField = new JTextField(accountSettings.getDatabaseUrl(), 30);
 
         JPanel content = new JPanel(new BorderLayout(12, 16));
         content.setBackground(UITheme.SURFACE);
@@ -33,7 +36,7 @@ public class Login extends JDialog {
         title.setForeground(UITheme.TEXT);
         content.add(title, BorderLayout.NORTH);
 
-        JPanel fields = new JPanel(new GridLayout(3, 2, 10, 12));
+        JPanel fields = new JPanel(new GridLayout(4, 2, 10, 12));
         fields.setBackground(UITheme.SURFACE);
         fields.add(new JLabel("Tên đăng nhập:"));
         UITheme.styleTextField(usernameField);
@@ -41,6 +44,9 @@ public class Login extends JDialog {
         fields.add(new JLabel("Mật khẩu admin:"));
         UITheme.styleTextField(passwordField);
         fields.add(passwordField);
+        fields.add(new JLabel("URL MySQL:"));
+        UITheme.styleTextField(databaseUrlField);
+        fields.add(databaseUrlField);
         fields.add(new JLabel("Mật khẩu MySQL:"));
         UITheme.styleTextField(databasePasswordField);
         fields.add(databasePasswordField);
@@ -96,6 +102,18 @@ public class Login extends JDialog {
             return;
         }
 
+        String databaseUrl = databaseUrlField.getText().trim();
+        try {
+            connect_sql.setUrl(databaseUrl);
+        } catch (IllegalArgumentException e) {
+            databaseUrlField.requestFocusInWindow();
+            JOptionPane.showMessageDialog(this,
+                    "URL MySQL không hợp lệ. URL cần bắt đầu bằng jdbc:mysql://.",
+                    "URL không hợp lệ",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
         char[] databasePassword = databasePasswordField.getPassword();
         boolean hasDatabasePassword = databasePassword.length > 0;
         if (hasDatabasePassword) {
@@ -125,11 +143,18 @@ public class Login extends JDialog {
             protected void done() {
                 try {
                     get();
+                    accountSettings.updateDatabaseUrl(databaseUrl);
                     authenticated = true;
                     dispose();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     showDatabaseConnectionError("Kiểm tra kết nối bị gián đoạn.");
+                } catch (IOException e) {
+                    JOptionPane.showMessageDialog(Login.this,
+                            "Không thể lưu URL MySQL: " + e.getMessage(),
+                            "Lỗi cài đặt",
+                            JOptionPane.ERROR_MESSAGE);
+                    databaseUrlField.requestFocusInWindow();
                 } catch (ExecutionException e) {
                     Throwable cause = e.getCause();
                     showDatabaseConnectionError(cause == null ? e.getMessage() : cause.getMessage());
@@ -144,6 +169,7 @@ public class Login extends JDialog {
         this.authenticating = authenticating;
         usernameField.setEnabled(!authenticating);
         passwordField.setEnabled(!authenticating);
+        databaseUrlField.setEnabled(!authenticating);
         databasePasswordField.setEnabled(!authenticating);
         cancelButton.setEnabled(!authenticating);
         loginButton.setEnabled(!authenticating);
@@ -155,6 +181,6 @@ public class Login extends JDialog {
                 "Không thể kết nối MySQL. Kiểm tra lại mật khẩu và cấu hình máy chủ.\n" + message,
                 "Kết nối thất bại",
                 JOptionPane.ERROR_MESSAGE);
-        databasePasswordField.requestFocusInWindow();
+        databaseUrlField.requestFocusInWindow();
     }
 }
