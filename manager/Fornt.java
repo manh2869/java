@@ -17,6 +17,8 @@ import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.function.IntConsumer;
 import java.time.format.DateTimeFormatter;
 
@@ -26,6 +28,7 @@ public class Fornt extends JFrame {
     private static final String PRODUCT_LIST_CARD = "product-list";
     private static final String SALES_CARD = "sales";
     private static final String CUSTOMER_CARD = "customers";
+    private static final String INVENTORY_CARD = "inventory";
     private static final String[] LOAI_SAN_PHAM = {
             "Áo thun", "Áo sơ mi", "Áo polo", "Áo khoác", "Áo hoodie", "Áo len", "Áo blazer", "Áo tank top",
             "Quần jeans", "Quần kaki", "Quần short", "Quần tây", "Quần jogger", "Quần legging",
@@ -60,6 +63,11 @@ public class Fornt extends JFrame {
     private JComboBox<String> customerTierCombo, customerSortCombo;
     private JTable customerTable, customerHistoryTable;
     private DefaultTableModel customerTableModel, customerHistoryTableModel;
+    private JPanel inventoryProductGrid, inventoryCartRows, inventoryDetailCard;
+    private JLabel inventoryTotalLabel;
+    private JTextField inventorySearchField, inventorySupplierField, inventoryDateField, inventoryReferenceField;
+    private JTextArea inventoryNoteField;
+    private final Map<Integer, ReceiveLine> receiveLines = new LinkedHashMap<>();
 
     public Fornt(AccountSettings accountSettings) {
         this.accountSettings = accountSettings;
@@ -79,6 +87,7 @@ public class Fornt extends JFrame {
         contentCards.add(createTablePanel(), PRODUCT_LIST_CARD);
         contentCards.add(createSalesStatisticsPanel(), SALES_CARD);
         contentCards.add(createCustomerPanel(), CUSTOMER_CARD);
+        contentCards.add(createInventoryPanel(), INVENTORY_CARD);
         contentLayout.show(contentCards, PRODUCT_LIST_CARD);
         add(contentCards, BorderLayout.CENTER);
 
@@ -119,6 +128,7 @@ public class Fornt extends JFrame {
 
         JButton btnMenuSP = UITheme.createMenuButton("Quản Lý Sản Phẩm", true);
         JButton btnMenuDoanhSo = UITheme.createMenuButton("Thống Kê Doanh Số", false);
+        JButton btnMenuNhapHang = UITheme.createMenuButton("Nhập Hàng", false);
         JButton btnMenuKhachHang = UITheme.createMenuButton("Quản Lý Khách Hàng", false);
         JButton btnMenuTaiKhoan = UITheme.createMenuButton("Tài Khoản", false);
         JButton btnThoat = UITheme.createMenuButton("Thoát Chương Trình", false);
@@ -146,56 +156,64 @@ public class Fornt extends JFrame {
             productSubmenu.setVisible(!productSubmenu.isVisible());
             if (productSubmenu.isVisible()) {
                 hienThiDanhSachSanPham();
-                setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                        btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+                setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                        btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
             } else {
-                setActiveNavigation(btnMenuSP, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                        btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+                setActiveNavigation(btnMenuSP, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                        btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
             }
             sidebar.revalidate();
             sidebar.repaint();
         });
         btnMenuDoanhSo.addActionListener(e -> {
             hienThiThongKeDoanhSo();
-            setActiveNavigation(btnMenuDoanhSo, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuDoanhSo, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+        });
+        btnMenuNhapHang.addActionListener(e -> {
+            hienThiNhapHang();
+            setActiveNavigation(btnMenuNhapHang, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP,
+                    btnDanhSachSP);
         });
         btnMenuKhachHang.addActionListener(e -> {
             hienThiQuanLyKhachHang();
-            setActiveNavigation(btnMenuKhachHang, null, btnMenuSP, btnMenuDoanhSo, btnMenuKhachHang,
-                    btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuKhachHang, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
         btnMenuTaiKhoan.addActionListener(e -> {
             hienThiTaiKhoan();
-            setActiveNavigation(btnMenuTaiKhoan, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuTaiKhoan, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
         btnThoat.addActionListener(e -> System.exit(0));
         btnThemSP.addActionListener(e -> {
             showProductForm(false);
-            setActiveNavigation(btnMenuSP, btnThemSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuSP, btnThemSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
         menuEditProduct.addActionListener(e -> {
             showProductForm(true);
-            setActiveNavigation(btnMenuSP, menuEditProduct, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuSP, menuEditProduct, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
         btnXoaSP.addActionListener(e -> {
             hienThiXoaSanPham();
-            setActiveNavigation(btnMenuSP, btnXoaSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuSP, btnXoaSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
         btnDanhSachSP.addActionListener(e -> {
             hienThiDanhSachSanPham();
-            setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnMenuKhachHang, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
 
         sidebar.add(btnMenuSP);
         sidebar.add(productSubmenu);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuDoanhSo);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
+        sidebar.add(btnMenuNhapHang);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuKhachHang);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
@@ -578,6 +596,283 @@ public class Fornt extends JFrame {
         });
         SwingUtilities.invokeLater(this::loadCustomers);
         return panel;
+    }
+
+    private JPanel createInventoryPanel() {
+        JPanel panel = new JPanel(new BorderLayout(10, 10));
+        panel.setBackground(UITheme.CANVAS);
+        panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+
+        JPanel header = new JPanel(new BorderLayout(10, 8));
+        header.setBackground(UITheme.SURFACE);
+        header.setBorder(new EmptyBorder(8, 10, 8, 10));
+        JLabel title = new JLabel("Phiếu nhập hàng");
+        title.setFont(UITheme.FONT_BRAND);
+        title.setForeground(UITheme.TEXT);
+        header.add(title, BorderLayout.WEST);
+
+        inventorySearchField = new JTextField(22);
+        UITheme.styleTextField(inventorySearchField);
+        inventorySearchField.setToolTipText("Tìm sản phẩm theo tên hoặc mã");
+        JButton searchButton = UITheme.createSearchButton("Tìm sản phẩm");
+        searchButton.addActionListener(e -> loadInventoryProducts());
+        inventorySearchField.addActionListener(e -> loadInventoryProducts());
+        JPanel searchRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        searchRow.setBackground(UITheme.SURFACE);
+        searchRow.add(new JLabel("Tìm:"));
+        searchRow.add(inventorySearchField);
+        searchRow.add(searchButton);
+        header.add(searchRow, BorderLayout.EAST);
+        panel.add(header, BorderLayout.NORTH);
+
+        JPanel productContainer = new JPanel(new BorderLayout(8, 8));
+        productContainer.setBackground(UITheme.CANVAS);
+        inventoryProductGrid = new JPanel(new GridLayout(0, 4, 10, 10));
+        inventoryProductGrid.setBackground(UITheme.CANVAS);
+        JScrollPane productScroll = new JScrollPane(inventoryProductGrid);
+        UITheme.styleScrollPane(productScroll);
+        productContainer.add(productScroll, BorderLayout.CENTER);
+
+        inventoryDetailCard = createInventoryDetailCard();
+        JPanel rightColumn = new JPanel(new BorderLayout(8, 8));
+        rightColumn.setPreferredSize(new Dimension(390, 0));
+        rightColumn.setBackground(UITheme.CANVAS);
+
+        JPanel cartCard = new JPanel(new BorderLayout(6, 6));
+        cartCard.setBackground(UITheme.SURFACE);
+        cartCard.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER),
+                " Sản phẩm nhập ",
+                TitledBorder.LEFT, TitledBorder.TOP, UITheme.FONT_SECTION, UITheme.TEXT));
+        inventoryCartRows = new JPanel();
+        inventoryCartRows.setLayout(new BoxLayout(inventoryCartRows, BoxLayout.Y_AXIS));
+        inventoryCartRows.setBackground(UITheme.SURFACE);
+        JScrollPane cartScroll = new JScrollPane(inventoryCartRows);
+        UITheme.styleScrollPane(cartScroll);
+        cartCard.add(cartScroll, BorderLayout.CENTER);
+
+        inventoryTotalLabel = new JLabel("Tổng tiền hàng: 0 VNĐ");
+        inventoryTotalLabel.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        inventoryTotalLabel.setForeground(UITheme.TEXT);
+        inventoryTotalLabel.setBorder(new EmptyBorder(8, 8, 8, 8));
+        cartCard.add(inventoryTotalLabel, BorderLayout.SOUTH);
+
+        rightColumn.add(inventoryDetailCard, BorderLayout.NORTH);
+        rightColumn.add(cartCard, BorderLayout.CENTER);
+        JButton confirmButton = UITheme.createActionButton("Xác nhận nhập", UITheme.BTN_ADD_BG);
+        confirmButton.setPreferredSize(new Dimension(150, 38));
+        confirmButton.addActionListener(e -> confirmInventoryPreview());
+        JPanel confirmRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        confirmRow.setBackground(UITheme.CANVAS);
+        confirmRow.add(confirmButton);
+        rightColumn.add(confirmRow, BorderLayout.SOUTH);
+
+        JSplitPane splitPane = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT, productContainer, rightColumn);
+        splitPane.setDividerLocation(690);
+        splitPane.setResizeWeight(0.65);
+        splitPane.setBorder(null);
+        splitPane.setBackground(UITheme.CANVAS);
+        panel.add(splitPane, BorderLayout.CENTER);
+
+        SwingUtilities.invokeLater(this::loadInventoryProducts);
+        return panel;
+    }
+
+    private JPanel createInventoryDetailCard() {
+        JPanel card = new JPanel(new GridLayout(4, 2, 8, 8));
+        card.setBackground(UITheme.SURFACE);
+        card.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER),
+                " Chi tiết phiếu ",
+                TitledBorder.LEFT, TitledBorder.TOP, UITheme.FONT_SECTION, UITheme.TEXT));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                card.getBorder(), new EmptyBorder(8, 8, 8, 8)));
+
+        inventoryDateField = new JTextField(LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        inventorySupplierField = new JTextField();
+        inventoryReferenceField = new JTextField();
+        inventoryNoteField = new JTextArea(2, 18);
+        UITheme.styleTextField(inventoryDateField);
+        UITheme.styleTextField(inventorySupplierField);
+        UITheme.styleTextField(inventoryReferenceField);
+        UITheme.styleTextArea(inventoryNoteField);
+
+        card.add(new JLabel("Ngày nhập:"));
+        card.add(inventoryDateField);
+        card.add(new JLabel("Nhà cung cấp:"));
+        card.add(inventorySupplierField);
+        card.add(new JLabel("Mã phiếu:"));
+        card.add(inventoryReferenceField);
+        card.add(new JLabel("Ghi chú:"));
+        card.add(new JScrollPane(inventoryNoteField));
+        return card;
+    }
+
+    private void hienThiNhapHang() {
+        contentLayout.show(contentCards, INVENTORY_CARD);
+        loadInventoryProducts();
+    }
+
+    private void loadInventoryProducts() {
+        inventoryProductGrid.removeAll();
+        String keyword = inventorySearchField == null ? "" : inventorySearchField.getText().trim();
+        try {
+            query_sql.ProductFilter filter = new query_sql.ProductFilter(
+                    keyword, null, null, null, null, query_sql.StockFilter.ALL);
+            List<clothes> products = sanPhamDAO.findAll(filter);
+            for (clothes product : products) {
+                inventoryProductGrid.add(createInventoryProductCard(product));
+            }
+            if (products.isEmpty()) {
+                JLabel empty = new JLabel("Không tìm thấy sản phẩm");
+                empty.setForeground(UITheme.MUTED_TEXT);
+                inventoryProductGrid.add(empty);
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Lỗi tải danh sách sản phẩm nhập hàng: " + e.getMessage(),
+                    "Lỗi Cơ Sở Dữ Liệu",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+        inventoryProductGrid.revalidate();
+        inventoryProductGrid.repaint();
+    }
+
+    private JPanel createInventoryProductCard(clothes product) {
+        JPanel card = new JPanel(new BorderLayout(5, 5));
+        card.setBackground(UITheme.SURFACE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER),
+                new EmptyBorder(8, 8, 8, 8)));
+
+        JPanel imagePlaceholder = new JPanel();
+        imagePlaceholder.setPreferredSize(new Dimension(130, 95));
+        imagePlaceholder.setBackground(UITheme.TABLE_HEADER_BG);
+        imagePlaceholder.setBorder(BorderFactory.createLineBorder(UITheme.BORDER));
+        JLabel imageLabel = new JLabel("Ảnh sản phẩm", SwingConstants.CENTER);
+        imageLabel.setForeground(UITheme.MUTED_TEXT);
+        imagePlaceholder.add(imageLabel);
+        card.add(imagePlaceholder, BorderLayout.NORTH);
+
+        JPanel info = new JPanel();
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        info.setBackground(UITheme.SURFACE);
+        JLabel name = new JLabel(product.getTenSp());
+        name.setFont(UITheme.FONT_BOLD);
+        name.setForeground(UITheme.TEXT);
+        JLabel price = new JLabel(df.format(product.getGia()) + " VNĐ");
+        price.setForeground(UITheme.MUTED_TEXT);
+        JLabel stock = new JLabel("Tồn hiện tại: " + product.getSoLuongTon());
+        stock.setForeground(UITheme.MUTED_TEXT);
+        info.add(name);
+        info.add(Box.createRigidArea(new Dimension(0, 3)));
+        info.add(price);
+        info.add(stock);
+
+        JButton addButton = UITheme.createSearchButton("+ Thêm vào phiếu");
+        addButton.addActionListener(e -> addReceiveLine(product));
+        card.add(info, BorderLayout.CENTER);
+        card.add(addButton, BorderLayout.SOUTH);
+        return card;
+    }
+
+    private void addReceiveLine(clothes product) {
+        ReceiveLine line = receiveLines.get(product.getMaSp());
+        if (line == null) {
+            line = new ReceiveLine(product.getMaSp(), product.getTenSp(),
+                    product.getGia(), product.getSoLuongTon(), 1);
+            receiveLines.put(product.getMaSp(), line);
+        } else {
+            line.quantity++;
+        }
+        refreshReceiveCart();
+    }
+
+    private void refreshReceiveCart() {
+        inventoryCartRows.removeAll();
+        long total = 0;
+        for (ReceiveLine line : receiveLines.values()) {
+            inventoryCartRows.add(createReceiveLineRow(line));
+            inventoryCartRows.add(Box.createRigidArea(new Dimension(0, 6)));
+            total += line.productPrice * line.quantity;
+        }
+        inventoryTotalLabel.setText("Tổng tiền hàng: " + df.format(total) + " VNĐ");
+        inventoryCartRows.revalidate();
+        inventoryCartRows.repaint();
+    }
+
+    private JPanel createReceiveLineRow(ReceiveLine line) {
+        JPanel row = new JPanel(new BorderLayout(6, 4));
+        row.setBackground(UITheme.SUB_SURFACE);
+        row.setBorder(new EmptyBorder(6, 6, 6, 6));
+
+        JPanel details = new JPanel();
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        details.setBackground(UITheme.SUB_SURFACE);
+        JLabel name = new JLabel(line.productName);
+        name.setFont(UITheme.FONT_BOLD);
+        details.add(name);
+        details.add(new JLabel("Tồn: " + line.currentStock + " | Giá nhập: "
+                + df.format(line.productPrice) + " VNĐ"));
+
+        JSpinner quantitySpinner = new JSpinner(
+                new SpinnerNumberModel(line.quantity, 1, 999999, 1));
+        quantitySpinner.setPreferredSize(new Dimension(70, 28));
+        quantitySpinner.addChangeListener(e -> {
+            line.quantity = (Integer) quantitySpinner.getValue();
+            refreshReceiveCart();
+        });
+
+        JButton removeButton = UITheme.createActionButton("Bỏ", UITheme.BTN_DELETE_BG);
+        removeButton.setPreferredSize(new Dimension(70, 30));
+        removeButton.addActionListener(e -> {
+            receiveLines.remove(line.productId);
+            refreshReceiveCart();
+        });
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+        actions.setBackground(UITheme.SUB_SURFACE);
+        actions.add(new JLabel("SL nhập:"));
+        actions.add(quantitySpinner);
+        actions.add(removeButton);
+
+        row.add(details, BorderLayout.CENTER);
+        row.add(actions, BorderLayout.SOUTH);
+        return row;
+    }
+
+    private void confirmInventoryPreview() {
+        if (receiveLines.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Chưa có sản phẩm nào trong phiếu nhập.");
+            return;
+        }
+        if (inventoryDateField.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập ngày về kho.");
+            return;
+        }
+        int totalQuantity = receiveLines.values().stream().mapToInt(line -> line.quantity).sum();
+        JOptionPane.showMessageDialog(this,
+                "Khung phiếu nhập đã hợp lệ.\n"
+                        + "Số loại sản phẩm: " + receiveLines.size()
+                        + "\nTổng số lượng nhập: " + totalQuantity
+                        + "\nChức năng lưu kho sẽ được thêm ở bước tiếp theo.");
+    }
+
+    private static class ReceiveLine {
+        private final int productId;
+        private final String productName;
+        private final long productPrice;
+        private final int currentStock;
+        private int quantity;
+
+        private ReceiveLine(int productId, String productName, long productPrice,
+                int currentStock, int quantity) {
+            this.productId = productId;
+            this.productName = productName;
+            this.productPrice = productPrice;
+            this.currentStock = currentStock;
+            this.quantity = quantity;
+        }
     }
 
     private JPanel createCustomerFormPanel() {
