@@ -3,18 +3,12 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
-<<<<<<< HEAD
-=======
 import javax.imageio.ImageIO;
->>>>>>> phien-ban-cu
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-<<<<<<< HEAD
-=======
 import java.awt.image.BufferedImage;
->>>>>>> phien-ban-cu
 import java.math.BigDecimal;
 import java.io.IOException;
 import java.net.URL;
@@ -29,14 +23,10 @@ import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-<<<<<<< HEAD
-import java.util.function.IntConsumer;
-=======
 import java.util.LinkedHashMap;
 import java.util.ArrayList;
 import java.util.function.IntConsumer;
 import java.time.format.DateTimeFormatter;
->>>>>>> phien-ban-cu
 
 public class Fornt extends JFrame {
     private static final String PRODUCT_FORM_CARD = "product-form";
@@ -95,26 +85,17 @@ public class Fornt extends JFrame {
         setLayout(new BorderLayout());
         getContentPane().setBackground(UITheme.CANVAS);
 
-<<<<<<< HEAD
-        // 1. Sidebar bên trái
-        add(createSidebar(), BorderLayout.WEST);
-=======
         // 1. Sidebar bên trái và vùng nội dung chính
         JPanel sidebar = createSidebar();
         JPanel mainContent = new JPanel(new BorderLayout());
         mainContent.setBackground(UITheme.CANVAS);
         mainContent.setMinimumSize(new Dimension(600, 0));
->>>>>>> phien-ban-cu
 
         contentCards.setBackground(UITheme.CANVAS);
         contentCards.add(createProductFormScreen(), PRODUCT_FORM_CARD);
         contentCards.add(createDeleteProductPanel(), PRODUCT_DELETE_CARD);
         contentCards.add(createTablePanel(), PRODUCT_LIST_CARD);
         contentCards.add(createSalesStatisticsPanel(), SALES_CARD);
-<<<<<<< HEAD
-        contentLayout.show(contentCards, PRODUCT_LIST_CARD);
-        add(contentCards, BorderLayout.CENTER);
-=======
         contentCards.add(createCustomerPanel(), CUSTOMER_CARD);
         contentCards.add(createInventoryPanel(), INVENTORY_CARD);
         contentLayout.show(contentCards, PRODUCT_LIST_CARD);
@@ -128,7 +109,6 @@ public class Fornt extends JFrame {
         splitPane.setResizeWeight(0.0);
         splitPane.setBorder(null);
         add(splitPane, BorderLayout.CENTER);
->>>>>>> phien-ban-cu
 
         // Khởi tạo bảng và tải dữ liệu từ MySQL
         try {
@@ -180,12 +160,6 @@ public class Fornt extends JFrame {
         JButton btnThoat = UITheme.createMenuButton("Thoát Chương Trình", false);
         btnThoat.setBackground(UITheme.BTN_EXIT_BG);
 
-<<<<<<< HEAD
-        productSubmenu = new JPanel();
-        productSubmenu.setLayout(new BoxLayout(productSubmenu, BoxLayout.Y_AXIS));
-        productSubmenu.setBackground(UITheme.SIDEBAR_BG);
-        productSubmenu.setBorder(new EmptyBorder(4, 8, 4, 0));
-=======
         salesSubmenu = new JPanel();
         salesSubmenu.setLayout(new BoxLayout(salesSubmenu, BoxLayout.Y_AXIS));
         salesSubmenu.setBackground(UITheme.SIDEBAR_BG);
@@ -194,69 +168,44 @@ public class Fornt extends JFrame {
         salesSubmenu.setVisible(false);
         JButton btnDoanhSo = UITheme.createSubMenuButton("Doanh số", false);
         salesSubmenu.add(btnDoanhSo);
+        salesSubmenu.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE, salesSubmenu.getPreferredSize().height));
 
         productSubmenu = new JPanel();
         productSubmenu.setLayout(new BoxLayout(productSubmenu, BoxLayout.Y_AXIS));
         productSubmenu.setBackground(UITheme.SIDEBAR_BG);
         productSubmenu.setAlignmentX(Component.CENTER_ALIGNMENT);
         productSubmenu.setBorder(new EmptyBorder(4, 0, 4, 0));
->>>>>>> phien-ban-cu
         productSubmenu.setVisible(false);
         JButton btnThemSP = createSubmenuButton("Thêm sản phẩm");
         menuEditProduct = createSubmenuButton("Sửa sản phẩm");
         JButton btnXoaSP = createSubmenuButton("Xóa sản phẩm");
         JButton btnDanhSachSP = createSubmenuButton("Danh sách sản phẩm");
         btnDanhSachSP.setBackground(UITheme.MENU_ACTIVE_BG);
-<<<<<<< HEAD
-=======
         productSubmenu.add(btnDanhSachSP);
         productSubmenu.add(Box.createRigidArea(new Dimension(0, 4)));
->>>>>>> phien-ban-cu
         productSubmenu.add(btnThemSP);
         productSubmenu.add(Box.createRigidArea(new Dimension(0, 4)));
         productSubmenu.add(menuEditProduct);
         productSubmenu.add(Box.createRigidArea(new Dimension(0, 4)));
         productSubmenu.add(btnXoaSP);
-<<<<<<< HEAD
-        productSubmenu.add(Box.createRigidArea(new Dimension(0, 4)));
-        productSubmenu.add(btnDanhSachSP);
-=======
         productSubmenu.setMaximumSize(new Dimension(
                 Integer.MAX_VALUE, productSubmenu.getPreferredSize().height));
->>>>>>> phien-ban-cu
 
         btnMenuSP.addActionListener(e -> {
             productSubmenu.setVisible(!productSubmenu.isVisible());
             if (productSubmenu.isVisible()) {
                 hienThiDanhSachSanPham();
-<<<<<<< HEAD
-                setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                        btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-            } else {
-                setActiveNavigation(btnMenuSP, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                        btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-=======
                 setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
                         btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
             } else {
                 setActiveNavigation(btnMenuSP, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
                         btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
->>>>>>> phien-ban-cu
             }
             sidebar.revalidate();
             sidebar.repaint();
         });
         btnMenuDoanhSo.addActionListener(e -> {
-<<<<<<< HEAD
-            hienThiThongKeDoanhSo();
-            setActiveNavigation(btnMenuDoanhSo, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-        });
-        btnMenuTaiKhoan.addActionListener(e -> {
-            hienThiTaiKhoan();
-            setActiveNavigation(btnMenuTaiKhoan, null, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-=======
             salesSubmenu.setVisible(!salesSubmenu.isVisible());
             if (salesSubmenu.isVisible()) {
                 hienThiThongKeDoanhSo();
@@ -288,30 +237,10 @@ public class Fornt extends JFrame {
             hienThiTaiKhoan();
             setActiveNavigation(btnMenuTaiKhoan, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
                     btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
->>>>>>> phien-ban-cu
         });
         btnThoat.addActionListener(e -> System.exit(0));
         btnThemSP.addActionListener(e -> {
             showProductForm(false);
-<<<<<<< HEAD
-            setActiveNavigation(btnMenuSP, btnThemSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-        });
-        menuEditProduct.addActionListener(e -> {
-            showProductForm(true);
-            setActiveNavigation(btnMenuSP, menuEditProduct, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-        });
-        btnXoaSP.addActionListener(e -> {
-            hienThiXoaSanPham();
-            setActiveNavigation(btnMenuSP, btnXoaSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-        });
-        btnDanhSachSP.addActionListener(e -> {
-            hienThiDanhSachSanPham();
-            setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuTaiKhoan,
-                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
-=======
             setActiveNavigation(btnMenuSP, btnThemSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
                     btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
         });
@@ -329,7 +258,6 @@ public class Fornt extends JFrame {
             hienThiDanhSachSanPham();
             setActiveNavigation(btnMenuSP, btnDanhSachSP, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
                     btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
->>>>>>> phien-ban-cu
         });
 
         sidebar.add(btnMenuSP);
@@ -351,15 +279,7 @@ public class Fornt extends JFrame {
     }
 
     private JButton createSubmenuButton(String text) {
-<<<<<<< HEAD
-        JButton button = UITheme.createMenuButton(text, false);
-        button.setPreferredSize(new Dimension(170, 36));
-        button.setMaximumSize(new Dimension(170, 38));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return button;
-=======
         return UITheme.createSubMenuButton(text, false);
->>>>>>> phien-ban-cu
     }
 
     private void setActiveNavigation(JButton activeSection, JButton activeSubmenu, JButton... buttons) {
@@ -633,8 +553,6 @@ public class Fornt extends JFrame {
         return panel;
     }
 
-<<<<<<< HEAD
-=======
     private JPanel createCustomerPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         panel.setBackground(UITheme.CANVAS);
@@ -1168,7 +1086,6 @@ public class Fornt extends JFrame {
         panel.add(field, gc);
     }
 
->>>>>>> phien-ban-cu
     private void installTableActionColumn(int column, String text, Color background, IntConsumer action) {
         table.getColumnModel().getColumn(column).setCellRenderer(new TableActionRenderer(text, background));
         table.getColumnModel().getColumn(column).setCellEditor(new TableActionEditor(text, background, action));
@@ -2039,18 +1956,11 @@ public class Fornt extends JFrame {
                 AccountSettings settings = AccountSettings.load();
                 connect_sql.setUrl(settings.getDatabaseUrl());
 
-                // TODO: Khi hoàn thành dự án, mở lại màn hình đăng nhập
-                // bằng cách bỏ comment ba dòng Login bên dưới.
-                /*
                 Login loginDialog = new Login(null, settings);
                 loginDialog.setVisible(true);
                 if (loginDialog.isAuthenticated()) {
                     new Fornt(settings).setVisible(true);
                 }
-                */
-
-                // Tạm bỏ qua đăng nhập để kiểm tra và sửa chức năng nhanh.
-                new Fornt(settings).setVisible(true);
             } catch (IOException | GeneralSecurityException | IllegalArgumentException e) {
                 JOptionPane.showMessageDialog(null,
                         "Không thể tải cài đặt ứng dụng: " + e.getMessage(),
