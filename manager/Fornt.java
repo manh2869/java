@@ -78,8 +78,11 @@ public class Fornt extends JFrame {
         setLayout(new BorderLayout());
         getContentPane().setBackground(UITheme.CANVAS);
 
-        // 1. Sidebar bên trái
-        add(createSidebar(), BorderLayout.WEST);
+        // 1. Sidebar bên trái và vùng nội dung chính
+        JPanel sidebar = createSidebar();
+        JPanel mainContent = new JPanel(new BorderLayout());
+        mainContent.setBackground(UITheme.CANVAS);
+        mainContent.setMinimumSize(new Dimension(600, 0));
 
         contentCards.setBackground(UITheme.CANVAS);
         contentCards.add(createProductFormScreen(), PRODUCT_FORM_CARD);
@@ -89,7 +92,16 @@ public class Fornt extends JFrame {
         contentCards.add(createCustomerPanel(), CUSTOMER_CARD);
         contentCards.add(createInventoryPanel(), INVENTORY_CARD);
         contentLayout.show(contentCards, PRODUCT_LIST_CARD);
-        add(contentCards, BorderLayout.CENTER);
+        mainContent.add(contentCards, BorderLayout.CENTER);
+
+        JSplitPane splitPane = new JSplitPane(
+                JSplitPane.HORIZONTAL_SPLIT, sidebar, mainContent);
+        splitPane.setDividerLocation(270);
+        splitPane.setDividerSize(6);
+        splitPane.setContinuousLayout(true);
+        splitPane.setResizeWeight(0.0);
+        splitPane.setBorder(null);
+        add(splitPane, BorderLayout.CENTER);
 
         // Khởi tạo bảng và tải dữ liệu từ MySQL
         try {
@@ -106,20 +118,27 @@ public class Fornt extends JFrame {
 
     private JPanel createSidebar() {
         JPanel sidebar = new JPanel();
-        sidebar.setPreferredSize(new Dimension(210, 0));
+        sidebar.setPreferredSize(new Dimension(270, 0));
+        sidebar.setMinimumSize(new Dimension(240, 0));
         sidebar.setBackground(UITheme.SIDEBAR_BG);
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBorder(new EmptyBorder(25, 15, 20, 15));
+        sidebar.setBorder(new EmptyBorder(25, 12, 20, 12));
 
         JLabel lblBrand = new JLabel("FASHION STORE");
         lblBrand.setForeground(UITheme.TEXT);
         lblBrand.setFont(UITheme.FONT_BRAND);
         lblBrand.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblBrand.setHorizontalAlignment(SwingConstants.CENTER);
+        lblBrand.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                lblBrand.getPreferredSize().height + 4));
 
         JLabel lblSub = new JLabel("Hệ Thống Quản Lý Kho");
         lblSub.setForeground(UITheme.MUTED_TEXT);
         lblSub.setFont(UITheme.FONT_REGULAR);
         lblSub.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblSub.setHorizontalAlignment(SwingConstants.CENTER);
+        lblSub.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                lblSub.getPreferredSize().height + 4));
 
         sidebar.add(lblBrand);
         sidebar.add(Box.createRigidArea(new Dimension(0, 8)));
@@ -137,7 +156,8 @@ public class Fornt extends JFrame {
         productSubmenu = new JPanel();
         productSubmenu.setLayout(new BoxLayout(productSubmenu, BoxLayout.Y_AXIS));
         productSubmenu.setBackground(UITheme.SIDEBAR_BG);
-        productSubmenu.setBorder(new EmptyBorder(4, 8, 4, 0));
+        productSubmenu.setAlignmentX(Component.CENTER_ALIGNMENT);
+        productSubmenu.setBorder(new EmptyBorder(4, 0, 4, 0));
         productSubmenu.setVisible(false);
         JButton btnThemSP = createSubmenuButton("Thêm sản phẩm");
         menuEditProduct = createSubmenuButton("Sửa sản phẩm");
@@ -151,6 +171,8 @@ public class Fornt extends JFrame {
         productSubmenu.add(menuEditProduct);
         productSubmenu.add(Box.createRigidArea(new Dimension(0, 4)));
         productSubmenu.add(btnXoaSP);
+        productSubmenu.setMaximumSize(new Dimension(
+                Integer.MAX_VALUE, productSubmenu.getPreferredSize().height));
 
         btnMenuSP.addActionListener(e -> {
             productSubmenu.setVisible(!productSubmenu.isVisible());
@@ -226,11 +248,7 @@ public class Fornt extends JFrame {
     }
 
     private JButton createSubmenuButton(String text) {
-        JButton button = UITheme.createMenuButton(text, false);
-        button.setPreferredSize(new Dimension(170, 36));
-        button.setMaximumSize(new Dimension(170, 38));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return button;
+        return UITheme.createSubMenuButton(text, false);
     }
 
     private void setActiveNavigation(JButton activeSection, JButton activeSubmenu, JButton... buttons) {

@@ -186,14 +186,36 @@ public class UITheme {
 
     public static JButton createMenuButton(String text, boolean active) {
         JButton btn = new JButton(text);
-        btn.setMaximumSize(new Dimension(180, 42));
+        btn.setPreferredSize(new Dimension(240, 42));
+        btn.setMinimumSize(new Dimension(200, 42));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
         btn.setFont(FONT_BOLD);
         btn.setForeground(TEXT);
         btn.setBackground(active ? MENU_ACTIVE_BG : SIDEBAR_BG);
         btn.setOpaque(true);
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
+        btn.setMargin(new Insets(0, 12, 0, 10));
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    public static JButton createSubMenuButton(String text, boolean active) {
+        JButton btn = new JButton(text);
+        btn.setPreferredSize(new Dimension(240, 36));
+        btn.setMinimumSize(new Dimension(200, 36));
+        btn.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setFont(FONT_REGULAR);
+        btn.setForeground(TEXT);
+        btn.setBackground(active ? MENU_ACTIVE_BG : SIDEBAR_BG);
+        btn.setOpaque(true);
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setBorder(new EmptyBorder(0, 28, 0, 10));
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
         return btn;
     }
