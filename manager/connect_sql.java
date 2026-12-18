@@ -6,7 +6,7 @@ import java.sql.Statement;
 import java.sql.SQLException;
 
 public class connect_sql {
-    private static final String DEFAULT_URL = "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly_copy?sslMode=REQUIRED";
+    private static final String DEFAULT_URL = "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
     private static volatile String configuredUrl;
     private static volatile char[] configuredPassword;
 
