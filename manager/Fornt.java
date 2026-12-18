@@ -57,7 +57,7 @@ public class Fornt extends JFrame {
     private SwingWorker<query_sql.MonthlySalesStats, Void> salesStatsWorker;
     private JTextField customerSearchField, customerIdField, customerNameField,
             customerAccountField, customerPhoneField, customerEmailField, customerAddressField;
-    private JComboBox<String> customerTierCombo;
+    private JComboBox<String> customerTierCombo, customerSortCombo;
     private JTable customerTable, customerHistoryTable;
     private DefaultTableModel customerTableModel, customerHistoryTableModel;
 
@@ -498,12 +498,25 @@ public class Fornt extends JFrame {
         UITheme.styleTextField(customerSearchField);
         customerSearchField.setToolTipText("Tìm theo họ tên, tài khoản, số điện thoại hoặc email");
         searchPanel.add(customerSearchField);
+        searchPanel.add(new JLabel("Sắp xếp:"));
+        customerSortCombo = new JComboBox<>(new String[] {
+                "Mặc định",
+                "Chi tiêu cao nhất",
+                "Số đơn mua nhiều nhất",
+                "Số sản phẩm mua nhiều nhất",
+                "Mua gần đây nhất"
+        });
+        UITheme.styleComboBox(customerSortCombo);
+        customerSortCombo.setPreferredSize(new Dimension(210, 30));
+        customerSortCombo.addActionListener(e -> loadCustomers());
+        searchPanel.add(customerSortCombo);
         JButton searchButton = UITheme.createSearchButton("Tìm kiếm");
         searchButton.addActionListener(e -> loadCustomers());
         searchPanel.add(searchButton);
         JButton refreshButton = UITheme.createActionButton("Làm mới", UITheme.BTN_REFRESH_BG);
         refreshButton.addActionListener(e -> {
             customerSearchField.setText("");
+            customerSortCombo.setSelectedIndex(0);
             clearCustomerForm();
             loadCustomers();
         });
@@ -1063,8 +1076,15 @@ public class Fornt extends JFrame {
         customerTableModel.setRowCount(0);
         customerHistoryTableModel.setRowCount(0);
         try {
+            CustomerDAO.CustomerSort sort = switch (String.valueOf(customerSortCombo.getSelectedItem())) {
+                case "Chi tiêu cao nhất" -> CustomerDAO.CustomerSort.TOTAL_SPENT;
+                case "Số đơn mua nhiều nhất" -> CustomerDAO.CustomerSort.ORDER_COUNT;
+                case "Số sản phẩm mua nhiều nhất" -> CustomerDAO.CustomerSort.PRODUCT_COUNT;
+                case "Mua gần đây nhất" -> CustomerDAO.CustomerSort.RECENT_PURCHASE;
+                default -> CustomerDAO.CustomerSort.DEFAULT;
+            };
             for (CustomerDAO.CustomerSummary customer :
-                    customerDAO.findCustomers(customerSearchField.getText().trim())) {
+                    customerDAO.findCustomers(customerSearchField.getText().trim(), sort)) {
                 customerTableModel.addRow(new Object[] {
                         customer.maKh(),
                         customer.hoTen(),

@@ -5,6 +5,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CustomerDAO {
+    public enum CustomerSort {
+        DEFAULT,
+        TOTAL_SPENT,
+        ORDER_COUNT,
+        PRODUCT_COUNT,
+        RECENT_PURCHASE
+    }
+
     public record CustomerSummary(
             int maKh,
             String hoTen,
@@ -36,6 +44,10 @@ public class CustomerDAO {
     }
 
     public List<CustomerSummary> findCustomers(String keyword) throws SQLException {
+        return findCustomers(keyword, CustomerSort.DEFAULT);
+    }
+
+    public List<CustomerSummary> findCustomers(String keyword, CustomerSort sort) throws SQLException {
         String sql = """
                 SELECT ma_kh, ho_ten, tai_khoan, so_dien_thoai, email, dia_chi,
                        hang_thanh_vien, ngay_dang_ky, so_don_da_mua,
@@ -44,8 +56,16 @@ public class CustomerDAO {
                 FROM v_quan_ly_khach_hang
                 WHERE ? = '' OR ho_ten LIKE ? OR tai_khoan LIKE ? OR so_dien_thoai LIKE ?
                    OR email LIKE ?
-                ORDER BY ma_kh ASC
+                %s
                 """;
+        String orderBy = switch (sort == null ? CustomerSort.DEFAULT : sort) {
+            case TOTAL_SPENT -> "ORDER BY tong_chi_tieu DESC, ma_kh ASC";
+            case ORDER_COUNT -> "ORDER BY so_don_da_mua DESC, tong_chi_tieu DESC, ma_kh ASC";
+            case PRODUCT_COUNT -> "ORDER BY tong_san_pham_da_mua DESC, tong_chi_tieu DESC, ma_kh ASC";
+            case RECENT_PURCHASE -> "ORDER BY lan_mua_gan_nhat DESC, ma_kh ASC";
+            case DEFAULT -> "ORDER BY ma_kh ASC";
+        };
+        sql = sql.formatted(orderBy);
         List<CustomerSummary> customers = new ArrayList<>();
         String value = keyword == null ? "" : keyword.trim();
         String pattern = "%" + value + "%";
