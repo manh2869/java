@@ -11,6 +11,9 @@ import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
+    private static final String DEFAULT_DATABASE_URL =
+            "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly_copy?sslMode=REQUIRED";
+
     private final AccountSettings accountSettings;
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
@@ -25,7 +28,7 @@ public class Login extends JDialog {
         this.accountSettings = accountSettings;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
-        databaseUrlField = new JTextField(accountSettings.getDatabaseUrl(), 30);
+        databaseUrlField = new JTextField(DEFAULT_DATABASE_URL, 30);
 
         JPanel content = new JPanel(new BorderLayout(12, 16));
         content.setBackground(UITheme.SURFACE);
