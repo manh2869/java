@@ -3,15 +3,21 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
+import javax.imageio.ImageIO;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
 import java.io.IOException;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.HashMap;
@@ -68,6 +74,7 @@ public class Fornt extends JFrame {
     private JTextField inventorySearchField, inventorySupplierField, inventoryDateField, inventoryReferenceField;
     private JTextArea inventoryNoteField;
     private final Map<Integer, ReceiveLine> receiveLines = new LinkedHashMap<>();
+    private JPanel salesSubmenu;
 
     public Fornt(AccountSettings accountSettings) {
         this.accountSettings = accountSettings;
@@ -153,6 +160,15 @@ public class Fornt extends JFrame {
         JButton btnThoat = UITheme.createMenuButton("Thoát Chương Trình", false);
         btnThoat.setBackground(UITheme.BTN_EXIT_BG);
 
+        salesSubmenu = new JPanel();
+        salesSubmenu.setLayout(new BoxLayout(salesSubmenu, BoxLayout.Y_AXIS));
+        salesSubmenu.setBackground(UITheme.SIDEBAR_BG);
+        salesSubmenu.setAlignmentX(Component.CENTER_ALIGNMENT);
+        salesSubmenu.setBorder(new EmptyBorder(4, 0, 4, 0));
+        salesSubmenu.setVisible(false);
+        JButton btnDoanhSo = UITheme.createSubMenuButton("Doanh số", false);
+        salesSubmenu.add(btnDoanhSo);
+
         productSubmenu = new JPanel();
         productSubmenu.setLayout(new BoxLayout(productSubmenu, BoxLayout.Y_AXIS));
         productSubmenu.setBackground(UITheme.SIDEBAR_BG);
@@ -188,9 +204,21 @@ public class Fornt extends JFrame {
             sidebar.repaint();
         });
         btnMenuDoanhSo.addActionListener(e -> {
+            salesSubmenu.setVisible(!salesSubmenu.isVisible());
+            if (salesSubmenu.isVisible()) {
+                hienThiThongKeDoanhSo();
+            }
+            setActiveNavigation(btnMenuDoanhSo, salesSubmenu.isVisible() ? btnDoanhSo : null,
+                    btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang, btnMenuKhachHang, btnMenuTaiKhoan,
+                    btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP, btnDoanhSo);
+            sidebar.revalidate();
+            sidebar.repaint();
+        });
+        btnDoanhSo.addActionListener(e -> {
             hienThiThongKeDoanhSo();
-            setActiveNavigation(btnMenuDoanhSo, null, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
-                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP, btnDanhSachSP);
+            setActiveNavigation(btnMenuDoanhSo, btnDoanhSo, btnMenuSP, btnMenuDoanhSo, btnMenuNhapHang,
+                    btnMenuKhachHang, btnMenuTaiKhoan, btnThemSP, menuEditProduct, btnXoaSP,
+                    btnDanhSachSP, btnDoanhSo);
         });
         btnMenuNhapHang.addActionListener(e -> {
             hienThiNhapHang();
@@ -234,6 +262,7 @@ public class Fornt extends JFrame {
         sidebar.add(productSubmenu);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuDoanhSo);
+        sidebar.add(salesSubmenu);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
         sidebar.add(btnMenuNhapHang);
         sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
@@ -764,12 +793,11 @@ public class Fornt extends JFrame {
                 BorderFactory.createLineBorder(UITheme.BORDER),
                 new EmptyBorder(8, 8, 8, 8)));
 
-        JPanel imagePlaceholder = new JPanel();
+        JPanel imagePlaceholder = new JPanel(new BorderLayout());
         imagePlaceholder.setPreferredSize(new Dimension(130, 95));
         imagePlaceholder.setBackground(UITheme.TABLE_HEADER_BG);
         imagePlaceholder.setBorder(BorderFactory.createLineBorder(UITheme.BORDER));
-        JLabel imageLabel = new JLabel("Ảnh sản phẩm", SwingConstants.CENTER);
-        imageLabel.setForeground(UITheme.MUTED_TEXT);
+        JLabel imageLabel = createProductImageLabel(product.getMaSp(), product.getTenSp());
         imagePlaceholder.add(imageLabel);
         card.add(imagePlaceholder, BorderLayout.NORTH);
 
@@ -795,11 +823,76 @@ public class Fornt extends JFrame {
         return card;
     }
 
+    private JLabel createProductImageLabel(int productId, String productName) {
+        JLabel imageLabel = new JLabel("", SwingConstants.CENTER);
+        imageLabel.setForeground(UITheme.MUTED_TEXT);
+        imageLabel.setPreferredSize(new Dimension(130, 95));
+        try {
+            BufferedImage image = readProductImage(productId, productName);
+            if (image == null) {
+                imageLabel.setText("<html><center>Chưa có ảnh<br>" + productId + ".jpg</center></html>");
+                return imageLabel;
+            }
+
+            double scale = Math.min(126.0 / image.getWidth(), 91.0 / image.getHeight());
+            int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
+            int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
+            Image scaledImage = image.getScaledInstance(width, height, Image.SCALE_SMOOTH);
+            imageLabel.setIcon(new ImageIcon(scaledImage));
+        } catch (IOException e) {
+            System.err.println("Không thể đọc ảnh sản phẩm " + productId + ": " + e.getMessage());
+            imageLabel.setText("Lỗi ảnh " + productId + ".jpg");
+        }
+        return imageLabel;
+    }
+
+    private BufferedImage readProductImage(int productId, String productName) throws IOException {
+        String imageName = isOfficeDress(productName)
+                ? "dam_suong_cong_so.jpg"
+                : productId + ".jpg";
+        URL resource = Fornt.class.getResource("/manager/images/" + imageName);
+        if (resource != null) {
+            return readImageOrNull(ImageIO.read(resource), imageName);
+        }
+
+        Path projectImage = Path.of("manager", "images", imageName);
+        if (Files.isRegularFile(projectImage)) {
+            return readImageOrNull(ImageIO.read(projectImage.toFile()), imageName);
+        }
+        Path imageDirectory = Path.of("images", imageName);
+        if (Files.isRegularFile(imageDirectory)) {
+            return readImageOrNull(ImageIO.read(imageDirectory.toFile()), imageName);
+        }
+        return null;
+    }
+
+    private boolean isOfficeDress(String productName) {
+        String normalized = Normalizer.normalize(productName, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .replace('đ', 'd');
+        return normalized.contains("dam")
+                && normalized.contains("cong so")
+                && (normalized.contains("suong") || normalized.contains("xuong"));
+    }
+
+    private BufferedImage readImageOrNull(BufferedImage image, String imageName) throws IOException {
+        if (image == null) {
+            throw new IOException("Định dạng ảnh không được hỗ trợ: " + imageName);
+        }
+        return image;
+    }
+
     private void addReceiveLine(clothes product) {
         ReceiveLine line = receiveLines.get(product.getMaSp());
         if (line == null) {
+            long importPrice = java.math.BigDecimal.valueOf(product.getGia())
+                    .multiply(java.math.BigDecimal.valueOf(80))
+                    .divide(java.math.BigDecimal.valueOf(100))
+                    .setScale(0, java.math.RoundingMode.HALF_UP)
+                    .longValue();
             line = new ReceiveLine(product.getMaSp(), product.getTenSp(),
-                    product.getGia(), product.getSoLuongTon(), 1);
+                    importPrice, product.getSoLuongTon(), 1);
             receiveLines.put(product.getMaSp(), line);
         } else {
             line.quantity++;
@@ -864,16 +957,44 @@ public class Fornt extends JFrame {
             JOptionPane.showMessageDialog(this, "Chưa có sản phẩm nào trong phiếu nhập.");
             return;
         }
-        if (inventoryDateField.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập ngày về kho.");
+        LocalDate importDate;
+        try {
+            importDate = LocalDate.parse(
+                    inventoryDateField.getText().trim(),
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (java.time.format.DateTimeParseException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Ngày nhập không hợp lệ. Dùng định dạng dd/MM/yyyy.");
             return;
         }
-        int totalQuantity = receiveLines.values().stream().mapToInt(line -> line.quantity).sum();
-        JOptionPane.showMessageDialog(this,
-                "Khung phiếu nhập đã hợp lệ.\n"
-                        + "Số loại sản phẩm: " + receiveLines.size()
-                        + "\nTổng số lượng nhập: " + totalQuantity
-                        + "\nChức năng lưu kho sẽ được thêm ở bước tiếp theo.");
+
+        List<query_sql.ImportLine> lines = new ArrayList<>();
+        for (ReceiveLine line : receiveLines.values()) {
+            lines.add(new query_sql.ImportLine(
+                    line.productId, line.productName, line.quantity, line.productPrice));
+        }
+        try {
+            query_sql.ImportResult result = sanPhamDAO.receiveImport(
+                    importDate,
+                    inventorySupplierField.getText().trim(),
+                    inventoryReferenceField.getText().trim(),
+                    inventoryNoteField.getText().trim(),
+                    lines);
+            JOptionPane.showMessageDialog(this,
+                    "Đã lưu phiếu nhập hàng.\n"
+                            + "Số loại: " + receiveLines.size()
+                            + "\nTổng số lượng: " + result.totalQuantity()
+                            + "\nTổng tiền nhập: " + df.format(result.totalAmount()) + " VNĐ"
+                            + "\nNgân sách còn lại: " + df.format(result.remainingBudget()) + " VNĐ");
+            receiveLines.clear();
+            refreshReceiveCart();
+            loadInventoryProducts();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this,
+                    "Lỗi lưu phiếu nhập hàng: " + e.getMessage(),
+                    "Lỗi Cơ Sở Dữ Liệu",
+                    JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private static class ReceiveLine {

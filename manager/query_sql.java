@@ -39,6 +39,12 @@ public class query_sql {
             Map<LocalDate, BigDecimal> dailySales) {
     }
 
+    public record ImportLine(int maSp, String tenSp, int quantity, long unitImportPrice) {
+    }
+
+    public record ImportResult(long totalAmount, long remainingBudget, int totalQuantity) {
+    }
+
     public List<clothes> findAll(ProductFilter filter) throws SQLException {
         List<clothes> danhSach = new ArrayList<>();
         StringBuilder query = new StringBuilder("SELECT * FROM san_pham WHERE 1 = 1");
@@ -168,6 +174,98 @@ public class query_sql {
                 PreparedStatement ps = conn.prepareStatement("DELETE FROM san_pham WHERE ma_sp=?")) {
             ps.setInt(1, maSp);
             ps.executeUpdate();
+        }
+    }
+
+    public ImportResult receiveImport(java.time.LocalDate importDate, String supplier,
+            String reference, String note, List<ImportLine> lines) throws SQLException {
+        long totalAmount = 0;
+        int totalQuantity = 0;
+        for (ImportLine line : lines) {
+            totalAmount += line.unitImportPrice() * (long) line.quantity();
+            totalQuantity += line.quantity();
+        }
+
+        try (Connection conn = connect_sql.getConnection()) {
+            boolean oldAutoCommit = conn.getAutoCommit();
+            conn.setAutoCommit(false);
+            try {
+                long budget;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT so_du FROM ngan_sach_cua_hang WHERE id=1 FOR UPDATE");
+                        ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new SQLException("Không tìm thấy ngân sách cửa hàng.");
+                    }
+                    budget = rs.getLong("so_du");
+                }
+                if (totalAmount > budget) {
+                    throw new SQLException("Ngân sách cửa hàng không đủ để nhập hàng.");
+                }
+
+                int maPhieu;
+                String insertHeader = """
+                        INSERT INTO phieu_nhap_hang
+                        (ma_phieu_tham_chieu, ngay_nhap, nha_cung_cap, ghi_chu, tong_so_luong, tong_tien)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        insertHeader, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setString(1, reference);
+                    ps.setDate(2, java.sql.Date.valueOf(importDate));
+                    ps.setString(3, supplier);
+                    ps.setString(4, note);
+                    ps.setInt(5, totalQuantity);
+                    ps.setBigDecimal(6, BigDecimal.valueOf(totalAmount));
+                    ps.executeUpdate();
+                    try (ResultSet rs = ps.getGeneratedKeys()) {
+                        if (!rs.next()) {
+                            throw new SQLException("Không thể tạo mã phiếu nhập.");
+                        }
+                        maPhieu = rs.getInt(1);
+                    }
+                }
+
+                String insertDetail = """
+                        INSERT INTO chi_tiet_nhap_hang
+                        (ma_phieu, ma_sp, ten_sp, so_luong, gia_nhap, thanh_tien)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """;
+                String updateStock = "UPDATE san_pham SET so_luong_ton = so_luong_ton + ? WHERE ma_sp = ?";
+                try (PreparedStatement detailPs = conn.prepareStatement(insertDetail);
+                        PreparedStatement stockPs = conn.prepareStatement(updateStock)) {
+                    for (ImportLine line : lines) {
+                        long lineAmount = line.unitImportPrice() * (long) line.quantity();
+                        detailPs.setInt(1, maPhieu);
+                        detailPs.setInt(2, line.maSp());
+                        detailPs.setString(3, line.tenSp());
+                        detailPs.setInt(4, line.quantity());
+                        detailPs.setBigDecimal(5, BigDecimal.valueOf(line.unitImportPrice()));
+                        detailPs.setBigDecimal(6, BigDecimal.valueOf(lineAmount));
+                        detailPs.addBatch();
+
+                        stockPs.setInt(1, line.quantity());
+                        stockPs.setInt(2, line.maSp());
+                        stockPs.addBatch();
+                    }
+                    detailPs.executeBatch();
+                    stockPs.executeBatch();
+                }
+
+                long remainingBudget = budget - totalAmount;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "UPDATE ngan_sach_cua_hang SET so_du=? WHERE id=1")) {
+                    ps.setLong(1, remainingBudget);
+                    ps.executeUpdate();
+                }
+                conn.commit();
+                return new ImportResult(totalAmount, remainingBudget, totalQuantity);
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(oldAutoCommit);
+            }
         }
     }
 

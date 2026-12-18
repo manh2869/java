@@ -63,10 +63,53 @@ public class connect_sql {
                     PRIMARY KEY (ma_sp)
                 )
                 """;
+        String createBudgetTable = """
+                CREATE TABLE IF NOT EXISTS ngan_sach_cua_hang (
+                    id INT NOT NULL PRIMARY KEY,
+                    so_du BIGINT NOT NULL DEFAULT 500000000
+                )
+                """;
+        String initBudget = """
+                INSERT IGNORE INTO ngan_sach_cua_hang (id, so_du)
+                VALUES (1, 500000000)
+                """;
+        String createImportTable = """
+                CREATE TABLE IF NOT EXISTS phieu_nhap_hang (
+                    ma_phieu INT NOT NULL AUTO_INCREMENT,
+                    ma_phieu_tham_chieu VARCHAR(50),
+                    ngay_nhap DATE NOT NULL,
+                    nha_cung_cap VARCHAR(255),
+                    ghi_chu TEXT,
+                    tong_so_luong INT NOT NULL DEFAULT 0,
+                    tong_tien DECIMAL(15,0) NOT NULL DEFAULT 0,
+                    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (ma_phieu)
+                )
+                """;
+        String createImportDetailTable = """
+                CREATE TABLE IF NOT EXISTS chi_tiet_nhap_hang (
+                    ma_chi_tiet INT NOT NULL AUTO_INCREMENT,
+                    ma_phieu INT NOT NULL,
+                    ma_sp INT NOT NULL,
+                    ten_sp VARCHAR(255) NOT NULL,
+                    so_luong INT NOT NULL,
+                    gia_nhap DECIMAL(12,0) NOT NULL,
+                    thanh_tien DECIMAL(15,0) NOT NULL,
+                    PRIMARY KEY (ma_chi_tiet),
+                    CONSTRAINT fk_ctnh_phieu FOREIGN KEY (ma_phieu)
+                        REFERENCES phieu_nhap_hang(ma_phieu) ON DELETE CASCADE,
+                    CONSTRAINT fk_ctnh_san_pham FOREIGN KEY (ma_sp)
+                        REFERENCES san_pham(ma_sp) ON DELETE CASCADE
+                )
+                """;
 
         try (Connection connection = getConnection();
                 Statement statement = connection.createStatement()) {
             statement.executeUpdate(createTable);
+            statement.executeUpdate(createBudgetTable);
+            statement.executeUpdate(initBudget);
+            statement.executeUpdate(createImportTable);
+            statement.executeUpdate(createImportDetailTable);
         }
     }
 }
