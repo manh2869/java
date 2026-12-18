@@ -39,10 +39,45 @@ public class query_sql {
             Map<LocalDate, BigDecimal> dailySales) {
     }
 
+    public record SalesHistoryEntry(
+            int maLs,
+            String maDon,
+            Integer maKh,
+            String tenKh,
+            int maSp,
+            String tenSp,
+            String loai,
+            String size,
+            String mauSac,
+            int soLuong,
+            long donGia,
+            long thanhTien,
+            java.sql.Timestamp ngayMua) {
+    }
+
     public record ImportLine(int maSp, String tenSp, int quantity, long unitImportPrice) {
     }
 
     public record ImportResult(long totalAmount, long remainingBudget, int totalQuantity) {
+    }
+
+    public record StoreBudget(long balance) {
+    }
+
+    public record ImportHistoryEntry(
+            int maPhieu,
+            String maPhieuThamChieu,
+            LocalDate ngayNhap,
+            String nhaCungCap,
+            String ghiChu,
+            int tongSoLuong,
+            BigDecimal tongTien,
+            Timestamp ngayTao,
+            int maSp,
+            String tenSp,
+            int soLuong,
+            BigDecimal giaNhap,
+            BigDecimal thanhTien) {
     }
 
     public List<clothes> findAll(ProductFilter filter) throws SQLException {
@@ -269,6 +304,52 @@ public class query_sql {
         }
     }
 
+    public StoreBudget getStoreBudget() throws SQLException {
+        String query = "SELECT so_du FROM ngan_sach_cua_hang WHERE id=1";
+        try (Connection connection = connect_sql.getConnection();
+                PreparedStatement statement = connection.prepareStatement(query);
+                ResultSet result = statement.executeQuery()) {
+            if (!result.next()) {
+                throw new SQLException("Không tìm thấy ngân sách cửa hàng.");
+            }
+            return new StoreBudget(result.getLong("so_du"));
+        }
+    }
+
+    public List<ImportHistoryEntry> findImportHistory() throws SQLException {
+        String query = """
+                SELECT ph.ma_phieu, ph.ma_phieu_tham_chieu, ph.ngay_nhap,
+                       ph.nha_cung_cap, ph.ghi_chu, ph.tong_so_luong,
+                       ph.tong_tien, ph.ngay_tao, ct.ma_sp, ct.ten_sp,
+                       ct.so_luong, ct.gia_nhap, ct.thanh_tien
+                FROM phieu_nhap_hang ph
+                JOIN chi_tiet_nhap_hang ct ON ct.ma_phieu = ph.ma_phieu
+                ORDER BY ph.ngay_nhap DESC, ph.ma_phieu DESC, ct.ma_chi_tiet ASC
+                """;
+        List<ImportHistoryEntry> history = new ArrayList<>();
+        try (Connection connection = connect_sql.getConnection();
+                PreparedStatement statement = connection.prepareStatement(query);
+                ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                history.add(new ImportHistoryEntry(
+                        result.getInt("ma_phieu"),
+                        result.getString("ma_phieu_tham_chieu"),
+                        result.getDate("ngay_nhap").toLocalDate(),
+                        result.getString("nha_cung_cap"),
+                        result.getString("ghi_chu"),
+                        result.getInt("tong_so_luong"),
+                        result.getBigDecimal("tong_tien"),
+                        result.getTimestamp("ngay_tao"),
+                        result.getInt("ma_sp"),
+                        result.getString("ten_sp"),
+                        result.getInt("so_luong"),
+                        result.getBigDecimal("gia_nhap"),
+                        result.getBigDecimal("thanh_tien")));
+            }
+        }
+        return history;
+    }
+
     public MonthlySalesStats getMonthlySalesStats(YearMonth month) throws SQLException {
         String query = """
                 SELECT 'PRODUCT' AS row_type, ma_sp, ten_sp,
@@ -332,6 +413,66 @@ public class query_sql {
                 List.copyOf(productSales),
                 topProducts,
                 Map.copyOf(dailySales));
+    }
+
+    public List<SalesHistoryEntry> findSalesHistory(
+            LocalDate fromDate, LocalDate toDate, String keyword) throws SQLException {
+        StringBuilder query = new StringBuilder("""
+                SELECT ls.ma_ls, ls.ma_don, ls.ma_kh, kh.ho_ten AS ten_kh,
+                       ls.ma_sp, ls.ten_sp, ls.loai, ls.size, ls.mau_sac,
+                       ls.so_luong, ls.don_gia, ls.thanh_tien, ls.ngay_mua
+                FROM lich_su_mua_hang ls
+                LEFT JOIN khach_hang kh ON kh.ma_kh = ls.ma_kh
+                WHERE 1 = 1
+                """);
+        List<Object> parameters = new ArrayList<>();
+        if (fromDate != null) {
+            query.append(" AND ls.ngay_mua >= ?");
+            parameters.add(Timestamp.valueOf(fromDate.atStartOfDay()));
+        }
+        if (toDate != null) {
+            query.append(" AND ls.ngay_mua < ?");
+            parameters.add(Timestamp.valueOf(toDate.plusDays(1).atStartOfDay()));
+        }
+        if (keyword != null && !keyword.isBlank()) {
+            query.append("""
+                     AND (ls.ten_sp LIKE ? OR COALESCE(kh.ho_ten, '') LIKE ?
+                          OR ls.ma_don LIKE ? OR CAST(ls.ma_sp AS CHAR) LIKE ?)
+                    """);
+            String pattern = "%" + keyword.trim() + "%";
+            parameters.add(pattern);
+            parameters.add(pattern);
+            parameters.add(pattern);
+            parameters.add(pattern);
+        }
+        query.append(" ORDER BY ls.ngay_mua DESC, ls.ma_ls DESC");
+
+        List<SalesHistoryEntry> history = new ArrayList<>();
+        try (Connection connection = connect_sql.getConnection();
+                PreparedStatement statement = connection.prepareStatement(query.toString())) {
+            for (int i = 0; i < parameters.size(); i++) {
+                statement.setObject(i + 1, parameters.get(i));
+            }
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    history.add(new SalesHistoryEntry(
+                            result.getInt("ma_ls"),
+                            result.getString("ma_don"),
+                            result.getObject("ma_kh", Integer.class),
+                            result.getString("ten_kh"),
+                            result.getInt("ma_sp"),
+                            result.getString("ten_sp"),
+                            result.getString("loai"),
+                            result.getString("size"),
+                            result.getString("mau_sac"),
+                            result.getInt("so_luong"),
+                            result.getLong("don_gia"),
+                            result.getLong("thanh_tien"),
+                            result.getTimestamp("ngay_mua")));
+                }
+            }
+        }
+        return history;
     }
 
     private void setSanPhamParams(PreparedStatement ps, clothes sp) throws SQLException {
