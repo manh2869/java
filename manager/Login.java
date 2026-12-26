@@ -12,7 +12,7 @@ import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
     private static final String DEFAULT_DATABASE_URL =
-            "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly_copy?sslMode=REQUIRED";
+            "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
 
     private final AccountSettings accountSettings;
     private final JTextField usernameField = new JTextField(18);

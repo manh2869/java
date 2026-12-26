@@ -27,7 +27,6 @@ public class AccountSettingsDialog extends JDialog {
         title.setFont(UITheme.FONT_BRAND);
         title.setForeground(UITheme.TEXT);
         content.add(title, BorderLayout.NORTH);
-
         JPanel fields = new JPanel(new GridLayout(3, 2, 10, 12));
         fields.setBackground(UITheme.SURFACE);
 
