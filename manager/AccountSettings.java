@@ -31,12 +31,10 @@ public class AccountSettings {
             }
         }
 
-        boolean hasLegacyPassword = !properties.containsKey("admin.password")
-                && (properties.containsKey("admin.password.salt")
-                        || properties.containsKey("admin.password.hash"));
-        String username = hasLegacyPassword
-                ? "admin"
-                : properties.getProperty("admin.username", "admin").trim();
+        boolean hasStoredPassword = properties.containsKey("admin.password");
+        String username = hasStoredPassword
+                ? properties.getProperty("admin.username", "admin").trim()
+                : "admin";
         String password = properties.getProperty("admin.password", "admin");
         String url = properties.getProperty("database.url", connect_sql.getDefaultUrl()).trim();
         validateSettings(username, password, url);

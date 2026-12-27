@@ -53,7 +53,7 @@ public class Fornt extends JFrame {
     private JTable table;
     private DefaultTableModel tableModel;
     private JLabel lblSoLuongKetQua;
-    private JPanel productFormPanel, productLookupPanel;
+    private JPanel productLookupPanel;
     private JPanel productSubmenu;
     private boolean editingProduct;
     private DefaultTableModel monthlyProductSalesModel, topProductsModel;
@@ -245,8 +245,7 @@ public class Fornt extends JFrame {
         JPanel screen = new JPanel(new BorderLayout(10, 10));
         screen.setBackground(UITheme.CANVAS);
         screen.setBorder(new EmptyBorder(15, 15, 15, 15));
-        productFormPanel = createFormPanel();
-        screen.add(productFormPanel, BorderLayout.NORTH);
+        screen.add(createFormPanel(), BorderLayout.NORTH);
         return screen;
     }
 
