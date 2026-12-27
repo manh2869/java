@@ -4,6 +4,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
 public class AccountSettingsDialog extends JDialog {
@@ -81,7 +82,7 @@ public class AccountSettingsDialog extends JDialog {
                     "Thành công",
                     JOptionPane.INFORMATION_MESSAGE);
             dispose();
-        } catch (IOException | IllegalArgumentException e) {
+        } catch (IOException | GeneralSecurityException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this,
                     "Không thể lưu cài đặt: " + e.getMessage(),
                     "Lỗi cài đặt",

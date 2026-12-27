@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
 import java.sql.SQLException;
 import java.text.DecimalFormat;
 import java.text.Normalizer;
@@ -2382,7 +2383,7 @@ public class Fornt extends JFrame {
                 if (loginDialog.isAuthenticated()) {
                     new Fornt(settings).setVisible(true);
                 }
-            } catch (IOException | IllegalArgumentException e) {
+            } catch (IOException | GeneralSecurityException | IllegalArgumentException e) {
                 JOptionPane.showMessageDialog(null,
                         "Không thể tải cài đặt ứng dụng: " + e.getMessage(),
                         "Lỗi cài đặt",
