@@ -56,6 +56,7 @@ public class Fornt extends JFrame {
     private JPanel productLookupPanel;
     private JPanel productSubmenu;
     private boolean editingProduct;
+    private JTextArea productFormFeedback, productFilterFeedback, inventoryFeedback;
     private DefaultTableModel monthlyProductSalesModel, topProductsModel;
     private JLabel monthlyPeriodLabel, monthlyRevenueLabel;
     private DailyRevenueChart dailyRevenueChart;
@@ -241,6 +242,23 @@ public class Fornt extends JFrame {
         }
     }
 
+    private JTextArea createFeedbackArea() {
+        JTextArea feedback = new JTextArea(2, 20);
+        feedback.setEditable(false);
+        feedback.setFocusable(false);
+        feedback.setOpaque(false);
+        feedback.setLineWrap(true);
+        feedback.setWrapStyleWord(true);
+        feedback.setForeground(new Color(160, 35, 35));
+        feedback.setFont(UITheme.FONT_REGULAR);
+        feedback.setBorder(new EmptyBorder(2, 6, 2, 6));
+        return feedback;
+    }
+
+    private void setFeedback(JTextArea feedback, String message) {
+        feedback.setText(message == null ? "" : message);
+    }
+
     private JPanel createProductFormScreen() {
         JPanel screen = new JPanel(new BorderLayout(10, 10));
         screen.setBackground(UITheme.CANVAS);
@@ -252,6 +270,7 @@ public class Fornt extends JFrame {
     private void showProductForm(boolean editMode) {
         editingProduct = editMode;
         lamMoiForm();
+        setFeedback(productFormFeedback, "");
         txtMaSPCanSua.setText("");
         txtMaSPCanSua.setEnabled(editMode);
         btnLoadProduct.setVisible(editMode);
@@ -353,6 +372,7 @@ public class Fornt extends JFrame {
 
         btnFormSubmit = UITheme.createActionButton("Thêm sản phẩm", UITheme.BTN_ADD_BG);
         JButton btnLamMoi = UITheme.createActionButton("Làm mới form", UITheme.BTN_REFRESH_BG);
+        productFormFeedback = createFeedbackArea();
 
         actionPanel.add(btnFormSubmit);
         actionPanel.add(btnLamMoi);
@@ -363,7 +383,11 @@ public class Fornt extends JFrame {
 
         container.add(fieldsPanel, BorderLayout.CENTER);
         container.add(descPanel, BorderLayout.EAST);
-        container.add(actionPanel, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setBackground(UITheme.SURFACE);
+        footer.add(actionPanel, BorderLayout.NORTH);
+        footer.add(productFormFeedback, BorderLayout.CENTER);
+        container.add(footer, BorderLayout.SOUTH);
 
         return container;
     }
@@ -402,12 +426,10 @@ public class Fornt extends JFrame {
         advancedRow.add(new JLabel("Giá từ (VNĐ):"));
         txtGiaTu = new JTextField(8);
         UITheme.styleTextField(txtGiaTu);
-        txtGiaTu.setToolTipText("Nhập số nguyên, không dùng dấu phân cách");
         advancedRow.add(txtGiaTu);
         advancedRow.add(new JLabel("đến"));
         txtGiaDen = new JTextField(8);
         UITheme.styleTextField(txtGiaDen);
-        txtGiaDen.setToolTipText("Nhập số nguyên, không dùng dấu phân cách");
         advancedRow.add(txtGiaDen);
 
         advancedRow.add(new JLabel("Tồn kho:"));
@@ -424,6 +446,8 @@ public class Fornt extends JFrame {
         advancedRow.add(btnDatLai);
         searchPanel.add(advancedRow);
 
+        productFilterFeedback = createFeedbackArea();
+        searchPanel.add(productFilterFeedback);
         lblSoLuongKetQua = new JLabel(" ");
         lblSoLuongKetQua.setForeground(UITheme.MUTED_TEXT);
         lblSoLuongKetQua.setFont(UITheme.FONT_REGULAR);
@@ -543,7 +567,12 @@ public class Fornt extends JFrame {
         JPanel confirmRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         confirmRow.setBackground(UITheme.CANVAS);
         confirmRow.add(confirmButton);
-        rightColumn.add(confirmRow, BorderLayout.SOUTH);
+        inventoryFeedback = createFeedbackArea();
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setBackground(UITheme.CANVAS);
+        footer.add(inventoryFeedback, BorderLayout.CENTER);
+        footer.add(confirmRow, BorderLayout.SOUTH);
+        rightColumn.add(footer, BorderLayout.SOUTH);
 
         JSplitPane splitPane = new JSplitPane(
                 JSplitPane.HORIZONTAL_SPLIT, productContainer, rightColumn);
@@ -889,7 +918,8 @@ public class Fornt extends JFrame {
                 + df.format(line.productPrice) + " VNĐ"));
 
         JSpinner quantitySpinner = new JSpinner(
-                new SpinnerNumberModel(line.quantity, 1, 999999, 1));
+                new SpinnerNumberModel(line.quantity, 1, null, 1));
+        line.quantitySpinner = quantitySpinner;
         quantitySpinner.setPreferredSize(new Dimension(70, 28));
         quantitySpinner.addChangeListener(e -> {
             line.quantity = (Integer) quantitySpinner.getValue();
@@ -914,9 +944,18 @@ public class Fornt extends JFrame {
     }
 
     private void confirmInventoryPreview() {
+        setFeedback(inventoryFeedback, "");
         if (receiveLines.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Chưa có sản phẩm nào trong phiếu nhập.");
+            setFeedback(inventoryFeedback, "Chưa có sản phẩm nào trong phiếu nhập.");
             return;
+        }
+        for (ReceiveLine line : receiveLines.values()) {
+            try {
+                line.quantitySpinner.commitEdit();
+            } catch (java.text.ParseException | IllegalArgumentException e) {
+                setFeedback(inventoryFeedback, "Số lượng nhập cần là số nguyên dương.");
+                return;
+            }
         }
         LocalDate importDate;
         try {
@@ -924,8 +963,7 @@ public class Fornt extends JFrame {
                     inventoryDateField.getText().trim(),
                     DateTimeFormatter.ofPattern("dd/MM/yyyy"));
         } catch (java.time.format.DateTimeParseException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Ngày nhập không hợp lệ. Dùng định dạng dd/MM/yyyy.");
+            setFeedback(inventoryFeedback, "Ngày nhập không thể chuyển thành ngày hợp lệ (dd/MM/yyyy).");
             return;
         }
 
@@ -952,10 +990,7 @@ public class Fornt extends JFrame {
             refreshStoreBudget();
             loadInventoryProducts();
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Lỗi lưu phiếu nhập hàng: " + e.getMessage(),
-                    "Lỗi Cơ Sở Dữ Liệu",
-                    JOptionPane.ERROR_MESSAGE);
+            setFeedback(inventoryFeedback, "Lỗi lưu phiếu nhập hàng: " + e.getMessage());
         }
     }
 
@@ -964,6 +999,7 @@ public class Fornt extends JFrame {
         private final String productName;
         private final long productPrice;
         private final int currentStock;
+        private JSpinner quantitySpinner;
         private int quantity;
 
         private ReceiveLine(int productId, String productName, long productPrice,
@@ -1154,15 +1190,12 @@ public class Fornt extends JFrame {
         if (!editingProduct) {
             return;
         }
+        setFeedback(productFormFeedback, "");
         String productId = txtMaSPCanSua.getText().trim();
-        if (productId.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập mã sản phẩm cần sửa.");
-            return;
-        }
         try {
             clothes product = sanPhamDAO.findById(Integer.parseInt(productId));
             if (product == null) {
-                JOptionPane.showMessageDialog(this, "Không tìm thấy sản phẩm có mã " + productId + ".");
+                setFeedback(productFormFeedback, "Không tìm thấy sản phẩm có mã " + productId + ".");
                 return;
             }
             txtMaSP.setText(String.valueOf(product.getMaSp()));
@@ -1177,17 +1210,13 @@ public class Fornt extends JFrame {
             txtSoLuongTon.setText(String.valueOf(product.getSoLuongTon()));
             txtMoTa.setText(product.getMoTa());
         } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "Mã sản phẩm phải là số nguyên hợp lệ.");
+            setFeedback(productFormFeedback, "Mã sản phẩm không thể chuyển thành số nguyên.");
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Lỗi tải sản phẩm: " + e.getMessage());
+            setFeedback(productFormFeedback, "Lỗi tải sản phẩm: " + e.getMessage());
         }
     }
 
     private clothes buildSanPhamFromForm(boolean includeId) {
-        if (txtTenSP.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập Tên sản phẩm!");
-            return null;
-        }
         Object selectedLoai = cbLoai.getSelectedItem();
         String loai = selectedLoai == null ? "" : selectedLoai.toString().trim();
         int maSp = includeId ? Integer.parseInt(txtMaSP.getText().trim()) : 0;
@@ -1207,6 +1236,7 @@ public class Fornt extends JFrame {
     }
 
     private void lamMoiForm() {
+        setFeedback(productFormFeedback, "");
         txtMaSP.setText("");
         txtMaSPCanSua.setText("");
         txtTenSP.setText("");
@@ -1259,28 +1289,19 @@ public class Fornt extends JFrame {
         return selected.toString();
     }
 
-    private Long parsePriceFilter(JTextField field, String label) {
+    private Long parsePriceFilter(JTextField field) {
         String value = field.getText().trim();
         if (value.isEmpty()) {
             return null;
         }
-        if (!value.matches("\\d+")) {
-            throw new IllegalArgumentException(label + " phải là số nguyên không âm.");
-        }
-        try {
-            return Long.parseLong(value);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(label + " vượt quá giới hạn cho phép.");
-        }
+        return Long.parseLong(value);
     }
 
     private void applyProductFilters() {
+        setFeedback(productFilterFeedback, "");
         try {
-            Long minPrice = parsePriceFilter(txtGiaTu, "Giá từ");
-            Long maxPrice = parsePriceFilter(txtGiaDen, "Giá đến");
-            if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
-                throw new IllegalArgumentException("Giá từ không được lớn hơn giá đến.");
-            }
+            Long minPrice = parsePriceFilter(txtGiaTu);
+            Long maxPrice = parsePriceFilter(txtGiaDen);
 
             String stockSelection = String.valueOf(cbLocTonKho.getSelectedItem());
             query_sql.StockFilter stockFilter = query_sql.StockFilter.ALL;
@@ -1296,8 +1317,8 @@ public class Fornt extends JFrame {
                     minPrice,
                     maxPrice,
                     stockFilter));
-        } catch (IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Bộ lọc không hợp lệ", JOptionPane.WARNING_MESSAGE);
+        } catch (NumberFormatException e) {
+            setFeedback(productFilterFeedback, "Giá lọc không thể chuyển thành số nguyên.");
         }
     }
 
@@ -1429,41 +1450,33 @@ public class Fornt extends JFrame {
     }
 
     private void themSanPham() {
+        setFeedback(productFormFeedback, "");
         try {
             clothes sp = buildSanPhamFromForm(false);
-            if (sp == null) {
-                return;
-            }
             sanPhamDAO.insert(sp);
             JOptionPane.showMessageDialog(this, "Thêm sản phẩm mới thành công!");
             lamMoiForm();
             refreshProductList();
         } catch (NumberFormatException nfe) {
-            JOptionPane.showMessageDialog(this, "Giá bán và Số lượng tồn phải nhập số nguyên hợp lệ!");
+            setFeedback(productFormFeedback, "Một trường số không thể chuyển thành số hợp lệ.");
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Lỗi thêm sản phẩm: " + e.getMessage());
+            setFeedback(productFormFeedback, "Lỗi thêm sản phẩm: " + e.getMessage());
         }
     }
 
     private void suaSanPham() {
-        if (txtMaSP.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng tải sản phẩm cần sửa trước khi lưu thay đổi.");
-            return;
-        }
+        setFeedback(productFormFeedback, "");
         try {
             clothes sp = buildSanPhamFromForm(true);
-            if (sp == null) {
-                return;
-            }
             sanPhamDAO.update(sp);
             JOptionPane.showMessageDialog(this, "Cập nhật sản phẩm thành công!");
             lamMoiForm();
             txtMaSPCanSua.setText("");
             refreshProductList();
         } catch (NumberFormatException nfe) {
-            JOptionPane.showMessageDialog(this, "Giá bán và Số lượng tồn phải nhập số nguyên hợp lệ!");
+            setFeedback(productFormFeedback, "Một trường số không thể chuyển thành số hợp lệ.");
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Lỗi cập nhật: " + e.getMessage());
+            setFeedback(productFormFeedback, "Lỗi cập nhật: " + e.getMessage());
         }
     }
 

@@ -37,7 +37,6 @@ public class AccountSettings {
                 : "admin";
         String password = properties.getProperty("admin.password", "admin");
         String url = properties.getProperty("database.url", connect_sql.getDefaultUrl()).trim();
-        validateSettings(username, password, url);
         return new AccountSettings(username, password, url);
     }
 
@@ -51,30 +50,8 @@ public class AccountSettings {
 
     public void updateDatabaseUrl(String url) throws IOException {
         String normalizedUrl = url == null ? "" : url.trim();
-        validateDatabaseUrl(normalizedUrl);
         persist(adminUsername, adminPassword, normalizedUrl);
         databaseUrl = normalizedUrl;
-    }
-
-    private static void validateSettings(String username, String password, String url) {
-        validateUsername(username);
-        if (password == null || password.isEmpty()) {
-            throw new IllegalArgumentException("Mật khẩu admin không được để trống.");
-        }
-        validateDatabaseUrl(url);
-    }
-
-    private static void validateUsername(String username) {
-        if (username == null || username.isBlank()) {
-            throw new IllegalArgumentException("Tên tài khoản không được để trống.");
-        }
-    }
-
-    private static void validateDatabaseUrl(String url) {
-        if (url == null || !url.startsWith("jdbc:mysql://")
-                || url.length() <= "jdbc:mysql://".length()) {
-            throw new IllegalArgumentException("URL phải bắt đầu bằng jdbc:mysql://.");
-        }
     }
 
     private static void persist(String username, String password, String url) throws IOException {

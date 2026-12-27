@@ -91,31 +91,10 @@ public class Login extends JDialog {
         }
 
         String databaseUrl = databaseUrlField.getText().trim();
-        try {
-            connect_sql.setUrl(databaseUrl);
-        } catch (IllegalArgumentException e) {
-            databaseUrlField.requestFocusInWindow();
-            JOptionPane.showMessageDialog(this,
-                    "URL MySQL không hợp lệ. URL cần bắt đầu bằng jdbc:mysql://.",
-                    "URL không hợp lệ",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
-        }
+        connect_sql.setUrl(databaseUrl);
 
         char[] databasePassword = databasePasswordField.getPassword();
-        boolean hasDatabasePassword = databasePassword.length > 0;
-        if (hasDatabasePassword) {
-            connect_sql.setPassword(databasePassword);
-        }
-        if (!hasDatabasePassword) {
-            databasePasswordField.requestFocusInWindow();
-            JOptionPane.showMessageDialog(this,
-                    "Vui lòng nhập mật khẩu MySQL.",
-                    "Thiếu mật khẩu",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
+        connect_sql.setPassword(databasePassword);
         databasePasswordField.setText("");
         setAuthenticating(true);
         new SwingWorker<Void, Void>() {

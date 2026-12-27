@@ -20,18 +20,11 @@ public class connect_sql {
     }
 
     public static void setUrl(String url) {
-        if (url == null || !url.trim().startsWith("jdbc:mysql://")
-                || url.trim().length() <= "jdbc:mysql://".length()) {
-            throw new IllegalArgumentException("URL MySQL không hợp lệ.");
-        }
-        configuredUrl = url.trim();
+        configuredUrl = url == null ? "" : url.trim();
     }
 
     public static void setPassword(char[] password) {
-        if (password == null || password.length == 0) {
-            throw new IllegalArgumentException("Mật khẩu MySQL không được để trống.");
-        }
-        configuredPassword = password.clone();
+        configuredPassword = password == null ? null : password.clone();
     }
 
     public static Connection getConnection() throws SQLException {
@@ -39,9 +32,6 @@ public class connect_sql {
         String user = envOrDefault("DB_USER", "user");
         char[] configured = configuredPassword;
         String password = configured == null ? System.getenv("DB_PASSWORD") : new String(configured);
-        if (password == null || password.trim().isEmpty()) {
-            throw new SQLException("Thiếu mật khẩu MySQL. Nhập mật khẩu khi đăng nhập hoặc cấu hình DB_PASSWORD.");
-        }
         return DriverManager.getConnection(url, user, password);
     }
 
