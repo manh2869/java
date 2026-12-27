@@ -13,8 +13,8 @@ public class AccountSettings {
     private static final Path SETTINGS_PATH = Path.of(
             System.getProperty("user.home"), ".fashion-store", "settings.properties");
 
-    private String adminUsername;
-    private String adminPassword;
+    private final String adminUsername;
+    private final String adminPassword;
     private String databaseUrl;
 
     private AccountSettings(String adminUsername, String adminPassword, String databaseUrl) {
@@ -43,28 +43,12 @@ public class AccountSettings {
         return new AccountSettings(username, password, url);
     }
 
-    public String getAdminUsername() {
-        return adminUsername;
-    }
-
     public String getDatabaseUrl() {
         return databaseUrl;
     }
 
     public boolean verifyAdminCredentials(String username, char[] password) {
         return adminUsername.equals(username) && adminPassword.equals(new String(password));
-    }
-
-    public void updateAccount(String username, char[] newPassword) throws IOException {
-        String normalizedUsername = username == null ? "" : username.trim();
-        String nextPassword = newPassword == null || newPassword.length == 0
-                ? adminPassword
-                : new String(newPassword);
-        validateSettings(normalizedUsername, nextPassword, databaseUrl);
-
-        persist(normalizedUsername, nextPassword, databaseUrl);
-        adminUsername = normalizedUsername;
-        adminPassword = nextPassword;
     }
 
     public void updateDatabaseUrl(String url) throws IOException {
