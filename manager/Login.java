@@ -4,10 +4,8 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
@@ -81,21 +79,8 @@ public class Login extends JDialog {
         }
 
         char[] enteredPassword = passwordField.getPassword();
-        boolean validCredentials;
-        try {
-            validCredentials = accountSettings.verifyAdminCredentials(
-                    usernameField.getText().trim(), enteredPassword);
-        } catch (GeneralSecurityException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Không thể xác thực tài khoản: " + e.getMessage(),
-                    "Lỗi đăng nhập",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
-        } finally {
-            Arrays.fill(enteredPassword, '\0');
-        }
-
-        if (!validCredentials) {
+        if (!accountSettings.verifyAdminCredentials(
+                usernameField.getText().trim(), enteredPassword)) {
             passwordField.setText("");
             passwordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this,
@@ -122,7 +107,6 @@ public class Login extends JDialog {
         if (hasDatabasePassword) {
             connect_sql.setPassword(databasePassword);
         }
-        Arrays.fill(databasePassword, '\0');
         if (!hasDatabasePassword) {
             databasePasswordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this,

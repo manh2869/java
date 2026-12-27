@@ -4,7 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
 import java.util.Arrays;
 
 public class AccountSettingsDialog extends JDialog {
@@ -82,14 +81,12 @@ public class AccountSettingsDialog extends JDialog {
                     "Thành công",
                     JOptionPane.INFORMATION_MESSAGE);
             dispose();
-        } catch (IOException | GeneralSecurityException | IllegalArgumentException e) {
+        } catch (IOException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this,
                     "Không thể lưu cài đặt: " + e.getMessage(),
                     "Lỗi cài đặt",
                     JOptionPane.ERROR_MESSAGE);
         } finally {
-            Arrays.fill(newPassword, '\0');
-            Arrays.fill(confirmation, '\0');
             newPasswordField.setText("");
             confirmPasswordField.setText("");
         }
