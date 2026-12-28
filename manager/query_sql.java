@@ -48,8 +48,8 @@ public class query_sql {
     public record StoreBudget(long balance) {
     }
 
-    public List<clothes> findAll(ProductFilter filter) throws SQLException {
-        List<clothes> danhSach = new ArrayList<>();
+    public List<create_clothes> findAll(ProductFilter filter) throws SQLException {
+        List<create_clothes> danhSach = new ArrayList<>();
         StringBuilder query = new StringBuilder("SELECT * FROM san_pham WHERE 1 = 1");
         List<Object> parameters = new ArrayList<>();
 
@@ -98,7 +98,7 @@ public class query_sql {
         return danhSach;
     }
 
-    public clothes findById(int maSp) throws SQLException {
+    public create_clothes findById(int maSp) throws SQLException {
         String query = "SELECT * FROM san_pham WHERE ma_sp = ?";
         try (Connection conn = connect_sql.getConnection();
                 PreparedStatement ps = conn.prepareStatement(query)) {
@@ -136,8 +136,8 @@ public class query_sql {
         return new ProductFilterOptions(List.copyOf(categories), List.copyOf(brands));
     }
 
-    private clothes mapProduct(ResultSet rs) throws SQLException {
-        return new clothes(
+    private create_clothes mapProduct(ResultSet rs) throws SQLException {
+        return new create_clothes(
                 rs.getInt("ma_sp"),
                 rs.getString("ten_sp"),
                 rs.getString("loai"),
@@ -151,7 +151,7 @@ public class query_sql {
                 rs.getString("mo_ta"));
     }
 
-    public void insert(clothes sp) throws SQLException {
+    public void insert(create_clothes sp) throws SQLException {
         String query = "INSERT INTO san_pham (ten_sp, loai, gia, chat_lieu, mau_sac, size, xuat_xu, thuong_hieu, so_luong_ton, mo_ta) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = connect_sql.getConnection();
@@ -161,7 +161,7 @@ public class query_sql {
         }
     }
 
-    public void update(clothes sp) throws SQLException {
+    public void update(create_clothes sp) throws SQLException {
         String query = "UPDATE san_pham SET ten_sp=?, loai=?, gia=?, chat_lieu=?, mau_sac=?, size=?, xuat_xu=?, thuong_hieu=?, so_luong_ton=?, mo_ta=? "
                 + "WHERE ma_sp=?";
         try (Connection conn = connect_sql.getConnection();
@@ -349,7 +349,7 @@ public class query_sql {
                 Map.copyOf(dailySales));
     }
 
-    private void setSanPhamParams(PreparedStatement ps, clothes sp) throws SQLException {
+    private void setSanPhamParams(PreparedStatement ps, create_clothes sp) throws SQLException {
         ps.setString(1, sp.getTenSp());
         ps.setString(2, sp.getLoai());
         ps.setLong(3, sp.getGia());

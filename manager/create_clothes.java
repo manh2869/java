@@ -1,6 +1,6 @@
 package manager;
 
-public class clothes {
+public class create_clothes {
     private int maSp;
     private String tenSp;
     private String loai;
@@ -13,7 +13,7 @@ public class clothes {
     private int soLuongTon;
     private String moTa;
 
-    public clothes(int maSp, String tenSp, String loai, long gia, String chatLieu,
+    public create_clothes(int maSp, String tenSp, String loai, long gia, String chatLieu,
             String mauSac, String size, String xuatXu, String thuongHieu,
             int soLuongTon, String moTa) {
         this.maSp = maSp;

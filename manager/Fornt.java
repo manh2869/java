@@ -700,7 +700,7 @@ public class Fornt extends JFrame {
                 query_sql.ProductFilter filter = new query_sql.ProductFilter(
                         keyword, null, null, null, null, query_sql.StockFilter.ALL);
                 List<InventoryProductCardData> products = new ArrayList<>();
-                for (clothes product : sanPhamDAO.findAll(filter)) {
+                for (create_clothes product : sanPhamDAO.findAll(filter)) {
                     products.add(loadInventoryProductCardData(product));
                 }
                 return products;
@@ -740,7 +740,7 @@ public class Fornt extends JFrame {
         inventoryLoadWorker.execute();
     }
 
-    private InventoryProductCardData loadInventoryProductCardData(clothes product) {
+    private InventoryProductCardData loadInventoryProductCardData(create_clothes product) {
         try {
             return new InventoryProductCardData(product,
                     loadProductImageIcon(product.getMaSp(), product.getTenSp()), false);
@@ -752,7 +752,7 @@ public class Fornt extends JFrame {
     }
 
     private JPanel createInventoryProductCard(InventoryProductCardData productData) {
-        clothes product = productData.product();
+        create_clothes product = productData.product();
         JPanel card = new JPanel(new BorderLayout(5, 5));
         card.setBackground(UITheme.SURFACE);
         card.setBorder(BorderFactory.createCompoundBorder(
@@ -791,7 +791,7 @@ public class Fornt extends JFrame {
     }
 
     private JLabel createProductImageLabel(
-            clothes product, ImageIcon imageIcon, boolean imageLoadFailed) {
+            create_clothes product, ImageIcon imageIcon, boolean imageLoadFailed) {
         JLabel imageLabel = new JLabel("", SwingConstants.CENTER);
         imageLabel.setForeground(UITheme.MUTED_TEXT);
         imageLabel.setPreferredSize(new Dimension(130, 95));
@@ -873,7 +873,7 @@ public class Fornt extends JFrame {
         return image;
     }
 
-    private void addReceiveLine(clothes product) {
+    private void addReceiveLine(create_clothes product) {
         ReceiveLine line = receiveLines.get(product.getMaSp());
         if (line == null) {
             long importPrice = java.math.BigDecimal.valueOf(product.getGia())
@@ -1014,7 +1014,7 @@ public class Fornt extends JFrame {
     }
 
     private record InventoryProductCardData(
-            clothes product, ImageIcon image, boolean imageLoadFailed) {
+            create_clothes product, ImageIcon image, boolean imageLoadFailed) {
     }
 
     private void installTableActionColumn(int column, String text, Color background, IntConsumer action) {
@@ -1193,7 +1193,7 @@ public class Fornt extends JFrame {
         setFeedback(productFormFeedback, "");
         String productId = txtMaSPCanSua.getText().trim();
         try {
-            clothes product = sanPhamDAO.findById(Integer.parseInt(productId));
+            create_clothes product = sanPhamDAO.findById(Integer.parseInt(productId));
             if (product == null) {
                 setFeedback(productFormFeedback, "Không tìm thấy sản phẩm có mã " + productId + ".");
                 return;
@@ -1216,12 +1216,12 @@ public class Fornt extends JFrame {
         }
     }
 
-    private clothes buildSanPhamFromForm(boolean includeId) {
+    private create_clothes buildSanPhamFromForm(boolean includeId) {
         Object selectedLoai = cbLoai.getSelectedItem();
         String loai = selectedLoai == null ? "" : selectedLoai.toString().trim();
         int maSp = includeId ? Integer.parseInt(txtMaSP.getText().trim()) : 0;
 
-        return new clothes(
+        return new create_clothes(
                 maSp,
                 txtTenSP.getText().trim(),
                 loai,
@@ -1340,8 +1340,8 @@ public class Fornt extends JFrame {
     private void loadDataToTable(query_sql.ProductFilter filter) {
         tableModel.setRowCount(0);
         try {
-            List<clothes> danhSach = sanPhamDAO.findAll(filter);
-            for (clothes sp : danhSach) {
+            List<create_clothes> danhSach = sanPhamDAO.findAll(filter);
+            for (create_clothes sp : danhSach) {
                 tableModel.addRow(new Object[] {
                         sp.getMaSp(),
                         sp.getTenSp(),
@@ -1452,7 +1452,7 @@ public class Fornt extends JFrame {
     private void themSanPham() {
         setFeedback(productFormFeedback, "");
         try {
-            clothes sp = buildSanPhamFromForm(false);
+            create_clothes sp = buildSanPhamFromForm(false);
             sanPhamDAO.insert(sp);
             JOptionPane.showMessageDialog(this, "Thêm sản phẩm mới thành công!");
             lamMoiForm();
@@ -1467,7 +1467,7 @@ public class Fornt extends JFrame {
     private void suaSanPham() {
         setFeedback(productFormFeedback, "");
         try {
-            clothes sp = buildSanPhamFromForm(true);
+            create_clothes sp = buildSanPhamFromForm(true);
             sanPhamDAO.update(sp);
             JOptionPane.showMessageDialog(this, "Cập nhật sản phẩm thành công!");
             lamMoiForm();
