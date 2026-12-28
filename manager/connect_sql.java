@@ -9,39 +9,32 @@ public class connect_sql {
     private static final String DEFAULT_URL = "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
     private static final String ADMIN_USERNAME = "admin";
     private static final String ADMIN_PASSWORD = "admin";
+    private static final String DEFAULT_USER = "user";
     private static volatile String configuredUrl;
     private static volatile char[] configuredPassword;
 
-    private static String envOrDefault(String name, String defaultValue) {
-        String value = System.getenv(name);
-        if (value == null) {
-            return defaultValue;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? defaultValue : trimmed;
-    }
+    // private static String envOrDefault(String name, String defaultValue) {
+    // String value = System.getenv(name);
+    // if (value == null) {
+    // return defaultValue;
+    // }
+    // String trimmed = value.trim();
+    // return trimmed.isEmpty() ? defaultValue : trimmed;
+    // }
 
     public static String getDefaultUrl() {
-        return envOrDefault("DB_URL", DEFAULT_URL);
+        return DEFAULT_URL;
     }
 
-    public static boolean login(
-            String username, char[] adminPassword, String databaseUrl, char[] databasePassword) {
-        if (adminPassword == null
-                || !ADMIN_USERNAME.equals(username == null ? null : username.trim())
-                || !isMatchingAdminPassword(adminPassword)) {
+    public static boolean login(String username, char[] adminPassword, String databaseUrl, char[] databasePassword) {
+        if (!check(adminPassword)) {
             return false;
         }
-
-        String trimmedUrl = databaseUrl == null ? "" : databaseUrl.trim();
-        configuredUrl = trimmedUrl.isEmpty() ? null : trimmedUrl;
-        configuredPassword = (databasePassword == null || databasePassword.length == 0)
-                ? null
-                : databasePassword.clone();
+        configuredPassword = databasePassword.clone();
         return true;
     }
 
-    private static boolean isMatchingAdminPassword(char[] input) {
+    private static boolean check(char[] input) {
         if (input.length != ADMIN_PASSWORD.length()) {
             return false;
         }
@@ -54,8 +47,8 @@ public class connect_sql {
     }
 
     public static Connection getConnection() throws SQLException {
-        String url = configuredUrl == null ? getDefaultUrl() : configuredUrl;
-        String user = envOrDefault("DB_USER", "user");
+        String url = DEFAULT_URL;
+        String user = DEFAULT_USER;
         char[] configured = configuredPassword;
         String envPassword = System.getenv("DB_PASSWORD");
         String password = configured != null

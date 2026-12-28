@@ -3,13 +3,13 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.util.Arrays;
 
 public class Login extends JDialog {
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
     private final JTextField databaseUrlField;
     private final JPasswordField databasePasswordField = new JPasswordField(18);
-    private JButton cancelButton, loginButton;
     private boolean authenticated;
 
     public Login(Window owner) {
@@ -45,8 +45,8 @@ public class Login extends JDialog {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setBackground(UITheme.SURFACE);
-        cancelButton = UITheme.createActionButton("Thoát", UITheme.BTN_REFRESH_BG);
-        loginButton = UITheme.createActionButton("Đăng nhập", UITheme.BTN_ADD_BG);
+        JButton cancelButton = UITheme.createActionButton("Thoát", UITheme.BTN_REFRESH_BG);
+        JButton loginButton = UITheme.createActionButton("Đăng nhập", UITheme.BTN_ADD_BG);
         cancelButton.addActionListener(e -> dispose());
         loginButton.addActionListener(e -> authenticate());
         buttons.add(cancelButton);
@@ -68,8 +68,15 @@ public class Login extends JDialog {
         char[] adminPassword = passwordField.getPassword();
         String databaseUrl = databaseUrlField.getText();
         char[] databasePassword = databasePasswordField.getPassword();
+        boolean success;
+        try {
+            success = connect_sql.login(username, adminPassword, databaseUrl, databasePassword);
+        } finally {
+            Arrays.fill(adminPassword, '\0');
+            Arrays.fill(databasePassword, '\0');
+        }
 
-        if (!connect_sql.login(username, adminPassword, databaseUrl, databasePassword)) {
+        if (!success) {
             passwordField.setText("");
             passwordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this,
