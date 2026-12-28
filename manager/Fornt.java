@@ -1635,20 +1635,10 @@ public class Fornt extends JFrame {
     public static void main(String[] args) {
         UITheme.applyLookAndFeel();
         SwingUtilities.invokeLater(() -> {
-            try {
-                AccountSettings settings = AccountSettings.load();
-                connect_sql.setUrl(settings.getDatabaseUrl());
-
-                Login loginDialog = new Login(null, settings);
-                loginDialog.setVisible(true);
-                if (loginDialog.isAuthenticated()) {
-                    new Fornt().setVisible(true);
-                }
-            } catch (IOException | IllegalArgumentException e) {
-                JOptionPane.showMessageDialog(null,
-                        "Không thể tải cài đặt ứng dụng: " + e.getMessage(),
-                        "Lỗi cài đặt",
-                        JOptionPane.ERROR_MESSAGE);
+            Login loginDialog = new Login(null);
+            loginDialog.setVisible(true);
+            if (loginDialog.isAuthenticated()) {
+                new Fornt().setVisible(true);
             }
         });
     }

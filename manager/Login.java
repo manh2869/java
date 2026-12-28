@@ -3,30 +3,23 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.concurrent.ExecutionException;
 
 public class Login extends JDialog {
-    private static final String DEFAULT_DATABASE_URL =
-            "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
+    private static final String ADMIN_USERNAME = "admin";
+    private static final String ADMIN_PASSWORD = "admin";
 
-    private final AccountSettings accountSettings;
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
     private final JTextField databaseUrlField;
     private final JPasswordField databasePasswordField = new JPasswordField(18);
     private JButton cancelButton, loginButton;
     private boolean authenticated;
-    private boolean authenticating;
 
-    public Login(Window owner, AccountSettings accountSettings) {
+    public Login(Window owner) {
         super(owner, "Đăng nhập", ModalityType.APPLICATION_MODAL);
-        this.accountSettings = accountSettings;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
-        databaseUrlField = new JTextField(DEFAULT_DATABASE_URL, 30);
+        databaseUrlField = new JTextField(connect_sql.getDefaultUrl(), 30);
 
         JPanel content = new JPanel(new BorderLayout(12, 16));
         content.setBackground(UITheme.SURFACE);
@@ -74,13 +67,9 @@ public class Login extends JDialog {
     }
 
     private void authenticate() {
-        if (authenticating) {
-            return;
-        }
-
         char[] enteredPassword = passwordField.getPassword();
-        if (!accountSettings.verifyAdminCredentials(
-                usernameField.getText().trim(), enteredPassword)) {
+        if (!ADMIN_USERNAME.equals(usernameField.getText().trim())
+                || !ADMIN_PASSWORD.equals(new String(enteredPassword))) {
             passwordField.setText("");
             passwordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this,
@@ -96,57 +85,7 @@ public class Login extends JDialog {
         char[] databasePassword = databasePasswordField.getPassword();
         connect_sql.setPassword(databasePassword);
         databasePasswordField.setText("");
-        setAuthenticating(true);
-        new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() throws SQLException {
-                try (Connection ignored = connect_sql.getConnection()) {
-                    return null;
-                }
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    get();
-                    accountSettings.updateDatabaseUrl(databaseUrl);
-                    authenticated = true;
-                    dispose();
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    showDatabaseConnectionError("Kiểm tra kết nối bị gián đoạn.");
-                } catch (IOException e) {
-                    JOptionPane.showMessageDialog(Login.this,
-                            "Không thể lưu URL MySQL: " + e.getMessage(),
-                            "Lỗi cài đặt",
-                            JOptionPane.ERROR_MESSAGE);
-                    databaseUrlField.requestFocusInWindow();
-                } catch (ExecutionException e) {
-                    Throwable cause = e.getCause();
-                    showDatabaseConnectionError(cause == null ? e.getMessage() : cause.getMessage());
-                } finally {
-                    setAuthenticating(false);
-                }
-            }
-        }.execute();
-    }
-
-    private void setAuthenticating(boolean authenticating) {
-        this.authenticating = authenticating;
-        usernameField.setEnabled(!authenticating);
-        passwordField.setEnabled(!authenticating);
-        databaseUrlField.setEnabled(!authenticating);
-        databasePasswordField.setEnabled(!authenticating);
-        cancelButton.setEnabled(!authenticating);
-        loginButton.setEnabled(!authenticating);
-        loginButton.setText(authenticating ? "Đang kiểm tra..." : "Đăng nhập");
-    }
-
-    private void showDatabaseConnectionError(String message) {
-        JOptionPane.showMessageDialog(this,
-                "Không thể kết nối MySQL. Kiểm tra lại mật khẩu và cấu hình máy chủ.\n" + message,
-                "Kết nối thất bại",
-                JOptionPane.ERROR_MESSAGE);
-        databaseUrlField.requestFocusInWindow();
+        authenticated = true;
+        dispose();
     }
 }
