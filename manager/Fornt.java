@@ -104,6 +104,7 @@ public class Fornt extends JFrame {
         add(splitPane, BorderLayout.CENTER);
 
         // Khởi tạo bảng và tải dữ liệu từ MySQL
+
         try {
             connect_sql.ensureSchema();
             refreshProductFilterOptions();

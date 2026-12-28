@@ -47,14 +47,11 @@ public class connect_sql {
     }
 
     public static Connection getConnection() throws SQLException {
+
         String url = DEFAULT_URL;
         String user = DEFAULT_USER;
-        char[] configured = configuredPassword;
-        String envPassword = System.getenv("DB_PASSWORD");
-        String password = configured != null
-                ? new String(configured)
-                : (envPassword == null ? "" : envPassword);
-        return DriverManager.getConnection(url, user, password);
+
+        return DriverManager.getConnection(url, user, new String(configuredPassword));
     }
 
     public static void ensureSchema() throws SQLException {
