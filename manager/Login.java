@@ -3,12 +3,11 @@ package manager;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.util.Arrays;
 
 public class Login extends JDialog {
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
-    private final JTextField databaseUrlField;
+    private final JTextField databaseUrlField = new JTextField(connect_sql.getDefaultUrl(), 30);
     private final JPasswordField databasePasswordField = new JPasswordField(18);
     private boolean authenticated;
 
@@ -16,7 +15,6 @@ public class Login extends JDialog {
         super(owner, "Đăng nhập", ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
-        databaseUrlField = new JTextField(connect_sql.getDefaultUrl(), 30);
 
         JPanel content = new JPanel(new BorderLayout(12, 16));
         content.setBackground(UITheme.SURFACE);
@@ -29,18 +27,10 @@ public class Login extends JDialog {
 
         JPanel fields = new JPanel(new GridLayout(4, 2, 10, 12));
         fields.setBackground(UITheme.SURFACE);
-        fields.add(new JLabel("Tên đăng nhập:"));
-        UITheme.styleTextField(usernameField);
-        fields.add(usernameField);
-        fields.add(new JLabel("Mật khẩu admin:"));
-        UITheme.styleTextField(passwordField);
-        fields.add(passwordField);
-        fields.add(new JLabel("URL MySQL:"));
-        UITheme.styleTextField(databaseUrlField);
-        fields.add(databaseUrlField);
-        fields.add(new JLabel("Mật khẩu MySQL:"));
-        UITheme.styleTextField(databasePasswordField);
-        fields.add(databasePasswordField);
+        addField(fields, "Tên đăng nhập:", usernameField);
+        addField(fields, "Mật khẩu admin:", passwordField);
+        addField(fields, "URL MySQL:", databaseUrlField);
+        addField(fields, "Mật khẩu MySQL:", databasePasswordField);
         content.add(fields, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -59,22 +49,19 @@ public class Login extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    private void addField(JPanel panel, String label, JTextField field) {
+        UITheme.styleTextField(field);
+        panel.add(new JLabel(label));
+        panel.add(field);
+    }
+
     public boolean isAuthenticated() {
         return authenticated;
     }
 
     private void authenticate() {
-        String username = usernameField.getText();
-        char[] adminPassword = passwordField.getPassword();
-        String databaseUrl = databaseUrlField.getText();
-        char[] databasePassword = databasePasswordField.getPassword();
-        boolean success;
-        try {
-            success = connect_sql.login(username, adminPassword, databaseUrl, databasePassword);
-        } finally {
-            Arrays.fill(adminPassword, '\0');
-            Arrays.fill(databasePassword, '\0');
-        }
+        boolean success = connect_sql.login(usernameField.getText(), passwordField.getPassword(),
+                databaseUrlField.getText(), databasePasswordField.getPassword());
 
         if (!success) {
             passwordField.setText("");
@@ -86,7 +73,6 @@ public class Login extends JDialog {
             return;
         }
 
-        databasePasswordField.setText("");
         authenticated = true;
         dispose();
     }
