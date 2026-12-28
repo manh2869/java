@@ -2,36 +2,65 @@ package manager;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.Statement;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public class connect_sql {
     private static final String DEFAULT_URL = "jdbc:mysql://mysql-27cb6c2-mank159bmt-37fd.f.aivencloud.com:21740/quanly?sslMode=REQUIRED";
+    private static final String ADMIN_USERNAME = "admin";
+    private static final String ADMIN_PASSWORD = "admin";
     private static volatile String configuredUrl;
     private static volatile char[] configuredPassword;
 
     private static String envOrDefault(String name, String defaultValue) {
         String value = System.getenv(name);
-        return value == null || value.trim().isEmpty() ? defaultValue : value;
+        if (value == null) {
+            return defaultValue;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? defaultValue : trimmed;
     }
 
     public static String getDefaultUrl() {
         return envOrDefault("DB_URL", DEFAULT_URL);
     }
 
-    public static void setUrl(String url) {
-        configuredUrl = url == null ? "" : url.trim();
+    public static boolean login(
+            String username, char[] adminPassword, String databaseUrl, char[] databasePassword) {
+        if (adminPassword == null
+                || !ADMIN_USERNAME.equals(username == null ? null : username.trim())
+                || !isMatchingAdminPassword(adminPassword)) {
+            return false;
+        }
+
+        String trimmedUrl = databaseUrl == null ? "" : databaseUrl.trim();
+        configuredUrl = trimmedUrl.isEmpty() ? null : trimmedUrl;
+        configuredPassword = (databasePassword == null || databasePassword.length == 0)
+                ? null
+                : databasePassword.clone();
+        return true;
     }
 
-    public static void setPassword(char[] password) {
-        configuredPassword = password == null ? null : password.clone();
+    private static boolean isMatchingAdminPassword(char[] input) {
+        if (input.length != ADMIN_PASSWORD.length()) {
+            return false;
+        }
+        for (int i = 0; i < input.length; i++) {
+            if (input[i] != ADMIN_PASSWORD.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static Connection getConnection() throws SQLException {
         String url = configuredUrl == null ? getDefaultUrl() : configuredUrl;
         String user = envOrDefault("DB_USER", "user");
         char[] configured = configuredPassword;
-        String password = configured == null ? System.getenv("DB_PASSWORD") : new String(configured);
+        String envPassword = System.getenv("DB_PASSWORD");
+        String password = configured != null
+                ? new String(configured)
+                : (envPassword == null ? "" : envPassword);
         return DriverManager.getConnection(url, user, password);
     }
 

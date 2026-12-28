@@ -5,9 +5,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
 public class Login extends JDialog {
-    private static final String ADMIN_USERNAME = "admin";
-    private static final String ADMIN_PASSWORD = "admin";
-
     private final JTextField usernameField = new JTextField(18);
     private final JPasswordField passwordField = new JPasswordField(18);
     private final JTextField databaseUrlField;
@@ -67,9 +64,12 @@ public class Login extends JDialog {
     }
 
     private void authenticate() {
-        char[] enteredPassword = passwordField.getPassword();
-        if (!ADMIN_USERNAME.equals(usernameField.getText().trim())
-                || !ADMIN_PASSWORD.equals(new String(enteredPassword))) {
+        String username = usernameField.getText();
+        char[] adminPassword = passwordField.getPassword();
+        String databaseUrl = databaseUrlField.getText();
+        char[] databasePassword = databasePasswordField.getPassword();
+
+        if (!connect_sql.login(username, adminPassword, databaseUrl, databasePassword)) {
             passwordField.setText("");
             passwordField.requestFocusInWindow();
             JOptionPane.showMessageDialog(this,
@@ -79,11 +79,6 @@ public class Login extends JDialog {
             return;
         }
 
-        String databaseUrl = databaseUrlField.getText().trim();
-        connect_sql.setUrl(databaseUrl);
-
-        char[] databasePassword = databasePasswordField.getPassword();
-        connect_sql.setPassword(databasePassword);
         databasePasswordField.setText("");
         authenticated = true;
         dispose();
