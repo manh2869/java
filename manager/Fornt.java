@@ -103,18 +103,8 @@ public class Fornt extends JFrame {
         splitPane.setBorder(null);
         add(splitPane, BorderLayout.CENTER);
 
-        // Khởi tạo bảng và tải dữ liệu từ MySQL
-
-        try {
-            connect_sql.ensureSchema();
-            refreshProductFilterOptions();
-            applyProductFilters();
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this,
-                    "Không thể kết nối hoặc khởi tạo cơ sở dữ liệu:\n" + e.getMessage(),
-                    "Lỗi Cơ Sở Dữ Liệu",
-                    JOptionPane.ERROR_MESSAGE);
-        }
+        refreshProductFilterOptions();
+        applyProductFilters();
     }
 
     private JPanel createSidebar() {
