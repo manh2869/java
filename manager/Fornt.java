@@ -1,12 +1,9 @@
 package manager;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.TitledBorder;
+import javax.swing.border.*;
+import javax.swing.table.*;
 import javax.imageio.ImageIO;
-import javax.swing.table.TableCellEditor;
-import javax.swing.table.TableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.math.BigDecimal;
@@ -1628,9 +1625,11 @@ public class Fornt extends JFrame {
         SwingUtilities.invokeLater(() -> {
             Login loginDialog = new Login(null);
             loginDialog.setVisible(true);
+
             if (loginDialog.isAuthenticated()) {
                 new Fornt().setVisible(true);
             }
+            
         });
     }
 }

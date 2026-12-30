@@ -60,6 +60,7 @@ public class Login extends JDialog {
     }
 
     private void authenticate() {
+        
         boolean success = connect_sql.login(usernameField.getText(), passwordField.getPassword(),
                 databaseUrlField.getText(), databasePasswordField.getPassword());
 
